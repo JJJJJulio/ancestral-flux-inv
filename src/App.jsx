@@ -585,9 +585,9 @@ function LabView({ onBack }) {
   const pal = PALETAS[paleta]
   const svgRef = useRef(null)
 
-  const exportSVG = useCallback(() => {
+  const buildSVGString = useCallback(() => {
     const svg = svgRef.current
-    if (!svg) return
+    if (!svg) return null
     const clone = svg.cloneNode(true)
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     clone.setAttribute('width', String(W))
@@ -596,7 +596,12 @@ function LabView({ onBack }) {
       el.style.removeProperty('animation')
       el.style.removeProperty('transition')
     })
-    const str = new XMLSerializer().serializeToString(clone)
+    return new XMLSerializer().serializeToString(clone)
+  }, [])
+
+  const exportSVG = useCallback(() => {
+    const str = buildSVGString()
+    if (!str) return
     const blob = new Blob([str], { type: 'image/svg+xml' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -604,7 +609,35 @@ function LabView({ onBack }) {
     a.download = `ancestral-flux-${forma.toLowerCase()}-${paleta}.svg`
     a.click()
     URL.revokeObjectURL(url)
-  }, [forma, paleta])
+  }, [buildSVGString, forma, paleta])
+
+  const exportPNG = useCallback(() => {
+    const str = buildSVGString()
+    if (!str) return
+    const blob = new Blob([str], { type: 'image/svg+xml' })
+    const url = URL.createObjectURL(blob)
+    const img = new Image()
+    img.onload = () => {
+      const scale = 2
+      const canvas = document.createElement('canvas')
+      canvas.width = W * scale
+      canvas.height = H * scale
+      const ctx = canvas.getContext('2d')
+      ctx.scale(scale, scale)
+      ctx.drawImage(img, 0, 0, W, H)
+      URL.revokeObjectURL(url)
+      canvas.toBlob(pngBlob => {
+        const pngUrl = URL.createObjectURL(pngBlob)
+        const a = document.createElement('a')
+        a.href = pngUrl
+        a.download = `ancestral-flux-${forma.toLowerCase()}-${paleta}.png`
+        a.click()
+        URL.revokeObjectURL(pngUrl)
+      }, 'image/png')
+    }
+    img.onerror = () => URL.revokeObjectURL(url)
+    img.src = url
+  }, [buildSVGString, forma, paleta])
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-200 flex flex-col">
@@ -683,11 +716,18 @@ function LabView({ onBack }) {
 
             <div style={{ borderTop: `1px solid ${pal.dim}80` }} />
 
-            <button onClick={exportSVG}
-              className="text-[9px] tracking-[0.22em] uppercase px-3 py-2 transition-colors duration-150 text-left"
-              style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
-              Exportar SVG
-            </button>
+            <div className="flex flex-col gap-2">
+              <button onClick={exportSVG}
+                className="text-[9px] tracking-[0.22em] uppercase px-3 py-2 transition-colors duration-150 text-left"
+                style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
+                Exportar SVG
+              </button>
+              <button onClick={exportPNG}
+                className="text-[9px] tracking-[0.22em] uppercase px-3 py-2 transition-colors duration-150 text-left"
+                style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
+                Exportar PNG
+              </button>
+            </div>
           </div>
         </aside>
       </div>
