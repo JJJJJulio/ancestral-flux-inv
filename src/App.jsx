@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import CorpusBrowser from './CorpusBrowser.jsx'
 
 // ─── Palettes ──────────────────────────────────────────────────────────────────
 const PALETAS = {
@@ -576,7 +577,7 @@ function HomeView({ onEnter }) {
   )
 }
 
-function LabView({ onBack }) {
+function LabView({ onBack, onCorpus }) {
   const [forma, setForma] = useState('Retícula')
   const [densidad, setDensidad] = useState(5)
   const [variacion, setVariacion] = useState(30)
@@ -677,10 +678,16 @@ function LabView({ onBack }) {
         <span className="text-[10px] tracking-[0.22em] uppercase text-neutral-500">
           Ancestral Flux — Laboratorio
         </span>
-        <button onClick={onBack}
-          className="text-[10px] tracking-widest uppercase text-neutral-600 hover:text-neutral-300 transition-colors duration-200">
-          ← Volver
-        </button>
+        <div className="flex items-center gap-5">
+          <button onClick={onCorpus}
+            className="text-[10px] tracking-widest uppercase text-neutral-600 hover:text-neutral-300 transition-colors duration-200">
+            Corpus
+          </button>
+          <button onClick={onBack}
+            className="text-[10px] tracking-widest uppercase text-neutral-600 hover:text-neutral-300 transition-colors duration-200">
+            ← Volver
+          </button>
+        </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
@@ -819,7 +826,9 @@ export default function App() {
     }}>
       {view === 'home'
         ? <HomeView onEnter={() => navigate('lab')} />
-        : <LabView onBack={() => navigate('home')} />
+        : view === 'corpus'
+        ? <CorpusBrowser onBack={() => navigate('lab')} />
+        : <LabView onBack={() => navigate('home')} onCorpus={() => navigate('corpus')} />
       }
     </div>
   )

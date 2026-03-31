@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * search-corpus.js
- * Retrieval local sobre corpus/entries.json
+ * CLI wrapper — retrieval local sobre corpus/entries.json
  *
  * Uso:
  *   node scripts/search-corpus.js "tocado ceremonial"
@@ -12,53 +12,11 @@
 import { readFileSync } from 'fs'
 import { resolve, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { tokenize, searchCorpus } from '../src/lib/corpus-search.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const CORPUS_PATH = resolve(__dirname, '../corpus/entries.json')
 const SNIPPET_LEN = 140
-
-// ─── Field weights ────────────────────────────────────────────────────────────
-const WEIGHTS = {
-  texto_retrieval  : 3,
-  tags             : 2,
-  motivos          : 2,
-  descripcion      : 1,
-  tipologia        : 1,
-  logica_formal    : 1,
-  modo_lab_sugerido: 2,
-  composicion      : 1,
-  paleta_sugerida  : 2,
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function tokenize(text) {
-  if (!text) return []
-  return text
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // strip accents
-    .split(/[\s,._\-/]+/)
-    .filter(t => t.length > 2)
-}
-
-function fieldText(entry, field) {
-  const val = entry[field]
-  if (!val) return ''
-  if (Array.isArray(val)) return val.join(' ')
-  return String(val)
-}
-
-function score(entry, queryTokens) {
-  let total = 0
-  for (const [field, weight] of Object.entries(WEIGHTS)) {
-    const tokens = tokenize(fieldText(entry, field))
-    for (const qt of queryTokens) {
-      if (tokens.some(t => t.includes(qt) || qt.includes(t))) {
-        total += weight
-      }
-    }
-  }
-  return total
-}
 
 function snippet(text, len) {
   if (!text) return '—'
@@ -82,14 +40,10 @@ try {
   process.exit(1)
 }
 
-const queryTokens = tokenize(query)
-const results = entries
-  .map(e => ({ entry: e, score: score(e, queryTokens) }))
-  .filter(r => r.score > 0)
-  .sort((a, b) => b.score - a.score)
+const results = searchCorpus(entries, query)
 
 console.log(`\nQuery: "${query}"`)
-console.log(`Tokens: [${queryTokens.join(', ')}]`)
+console.log(`Tokens: [${tokenize(query).join(', ')}]`)
 console.log(`Resultados: ${results.length} de ${entries.length}\n`)
 console.log('─'.repeat(72))
 
