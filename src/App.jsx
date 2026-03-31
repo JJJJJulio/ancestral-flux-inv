@@ -444,7 +444,7 @@ function RenderForma({ forma, points, pal, variacion, densidad, mouse }) {
 }
 
 // ─── Visual engine ────────────────────────────────────────────────────────────
-function GridPreview({ forma, densidad, variacion, paleta }) {
+function GridPreview({ forma, densidad, variacion, paleta, svgRef }) {
   const pal = PALETAS[paleta]
 
   // Morph transition
@@ -462,7 +462,6 @@ function GridPreview({ forma, densidad, variacion, paleta }) {
 
   // Mouse interaction
   const [mousePos, setMousePos] = useState(null)
-  const svgRef = useRef(null)
 
   const handleMouseMove = useCallback((e) => {
     const svg = svgRef.current
@@ -584,6 +583,28 @@ function LabView({ onBack }) {
   const [paleta, setPaleta] = useState('tierra')
 
   const pal = PALETAS[paleta]
+  const svgRef = useRef(null)
+
+  const exportSVG = useCallback(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const clone = svg.cloneNode(true)
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+    clone.setAttribute('width', String(W))
+    clone.setAttribute('height', String(H))
+    clone.querySelectorAll('[style]').forEach(el => {
+      el.style.removeProperty('animation')
+      el.style.removeProperty('transition')
+    })
+    const str = new XMLSerializer().serializeToString(clone)
+    const blob = new Blob([str], { type: 'image/svg+xml' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `ancestral-flux-${forma.toLowerCase()}-${paleta}.svg`
+    a.click()
+    URL.revokeObjectURL(url)
+  }, [forma, paleta])
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-200 flex flex-col">
@@ -602,7 +623,7 @@ function LabView({ onBack }) {
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="canvas-area w-full max-w-2xl aspect-[10/7] overflow-hidden"
             style={{ border: `1px solid ${pal.mid}35` }}>
-            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} />
+            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} svgRef={svgRef} />
           </div>
         </div>
 
@@ -659,6 +680,14 @@ function LabView({ onBack }) {
                 ))}
               </div>
             </div>
+
+            <div style={{ borderTop: `1px solid ${pal.dim}80` }} />
+
+            <button onClick={exportSVG}
+              className="text-[9px] tracking-[0.22em] uppercase px-3 py-2 transition-colors duration-150 text-left"
+              style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
+              Exportar SVG
+            </button>
           </div>
         </aside>
       </div>
