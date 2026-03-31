@@ -1,0 +1,34 @@
+{
+  "id": "jc_XXX",
+  "image_path": "corpus/images/jc_XXX.jpg",
+  "thumbnail_path": "corpus/images/thumbs/jc_XXX.jpg",
+
+  "cultura": "Jama-Coaque",
+  "periodo": "",
+  "tipologia": "",
+  "material": "",
+  "tecnica": "",
+  "procedencia": "",
+  "coleccion": "",
+  "referencia": "",
+
+  "composicion": "",
+  "simetria": "",
+  "formas_dominantes": [],
+  "motivos": [],
+  "densidad_visual": "",
+  "peso_visual": "",
+  "tono_dominante": "",
+  "descripcion": "",
+
+  "logica_formal": "",
+  "modo_lab_sugerido": "",
+  "paleta_sugerida": "",
+  "densidad_sugerida": null,
+  "variacion_sugerida": null,
+  "preset_ids": [],
+  "notas_traduccion": "",
+
+  "tags": [],
+  "texto_retrieval": ""
+}

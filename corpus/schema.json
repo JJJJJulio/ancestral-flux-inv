@@ -1,0 +1,33 @@
+{
+  "version": "1.0",
+  "fields": {
+    "id":                { "type": "string",   "required": true,  "note": "Slug estable. Formato: jc_001, jc_002, ..." },
+    "image_path":        { "type": "string",   "required": true  },
+    "thumbnail_path":    { "type": "string",   "required": false },
+    "cultura":           { "type": "string",   "required": true  },
+    "periodo":           { "type": "string",   "required": false },
+    "tipologia":         { "type": "enum",     "required": true,  "values": ["figurina", "vasija", "máscara", "sello", "placa", "otro"] },
+    "material":          { "type": "string",   "required": false },
+    "tecnica":           { "type": "enum",     "required": false, "values": ["modelado", "inciso", "pintado", "mixto"] },
+    "procedencia":       { "type": "string",   "required": false },
+    "coleccion":         { "type": "string",   "required": false },
+    "referencia":        { "type": "string",   "required": false },
+    "composicion":       { "type": "enum",     "required": true,  "values": ["centrada", "distribuida", "axial", "libre"] },
+    "simetria":          { "type": "enum",     "required": true,  "values": ["bilateral", "radial", "ninguna"] },
+    "formas_dominantes": { "type": "string[]", "required": true,  "values": ["geométrico", "orgánico", "lineal", "curvilíneo", "mixto"] },
+    "motivos":           { "type": "string[]", "required": true,  "note": "Vocabulario abierto: espiral, retícula, rostro, ave, serpiente, etc." },
+    "densidad_visual":   { "type": "enum",     "required": true,  "values": ["baja", "media", "alta"] },
+    "peso_visual":       { "type": "enum",     "required": false, "values": ["central", "periférico", "uniforme"] },
+    "tono_dominante":    { "type": "enum",     "required": false, "values": ["tierra", "negro", "blanco", "rojo", "verde"] },
+    "descripcion":       { "type": "string",   "required": true,  "note": "Texto libre. Describe composición, ritmo, jerarquía visual." },
+    "logica_formal":     { "type": "string",   "required": true,  "note": "Lógica compositiva de la pieza. Vocabulario libre: axial, modular, orgánico, bipartito, lateral, radial, etc." },
+    "modo_lab_sugerido": { "type": "enum",     "required": true,  "values": ["Retícula", "Radial", "Orgánico", "Espiral"], "note": "Modo del laboratorio que mejor aproxima la pieza." },
+    "paleta_sugerida":   { "type": "enum",     "required": true,  "values": ["tierra", "obsidiana", "coral", "jade"] },
+    "densidad_sugerida": { "type": "integer",  "required": true,  "min": 2, "max": 12 },
+    "variacion_sugerida":{ "type": "integer",  "required": true,  "min": 0, "max": 100 },
+    "preset_ids":        { "type": "string[]", "required": false, "note": "IDs de corpus/presets.json" },
+    "notas_traduccion":  { "type": "string",   "required": false, "note": "Por qué este mapeo. Qué se pierde o simplifica." },
+    "tags":              { "type": "string[]", "required": true,  "note": "Palabras clave para filtro y retrieval." },
+    "texto_retrieval":   { "type": "string",   "required": false, "note": "Generado. Concatenación de descripcion + motivos + tags + notas_traduccion." }
+  }
+}
