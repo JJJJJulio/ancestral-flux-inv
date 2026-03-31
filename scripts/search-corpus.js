@@ -19,14 +19,15 @@ const SNIPPET_LEN = 140
 
 // ─── Field weights ────────────────────────────────────────────────────────────
 const WEIGHTS = {
-  texto_retrieval : 3,
-  tags            : 2,
-  motivos         : 2,
-  descripcion     : 1,
-  tipologia       : 1,
-  logica_formal   : 1,
-  modo_lab_sugerido: 1,
-  composicion     : 1,
+  texto_retrieval  : 3,
+  tags             : 2,
+  motivos          : 2,
+  descripcion      : 1,
+  tipologia        : 1,
+  logica_formal    : 1,
+  modo_lab_sugerido: 2,
+  composicion      : 1,
+  paleta_sugerida  : 2,
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
