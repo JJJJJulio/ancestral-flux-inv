@@ -19,112 +19,202 @@ function ResultCard({ entry: e, score: s, selected, onSelect }) {
       onClick={() => onSelect(e)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="w-full flex items-start gap-3 px-4 py-3 text-left border-b border-neutral-900 transition-colors duration-100"
-      style={{ background: isSelected ? '#ffffff08' : hovered ? '#ffffff04' : 'transparent' }}>
+      className="w-full flex items-start gap-3.5 px-4 py-4 text-left border-b transition-colors duration-100"
+      style={{
+        borderColor: '#141414',
+        background: isSelected ? '#ffffff07' : hovered ? '#ffffff03' : 'transparent',
+      }}>
+
+      {/* Thumbnail */}
       <img
         src={`/${e.image_path}`}
         alt={e.id}
-        className="w-10 h-10 object-cover flex-shrink-0 bg-neutral-900"
+        className="w-14 h-14 object-cover flex-shrink-0"
+        style={{ background: '#111' }}
         onError={ev => { ev.currentTarget.style.visibility = 'hidden' }}
       />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-mono text-neutral-400">{e.id}</span>
+
+      {/* Text */}
+      <div className="flex-1 min-w-0 pt-0.5">
+        <div className="flex items-baseline justify-between gap-2 mb-1">
+          <span className="text-[11px] font-mono"
+            style={{ color: isSelected ? '#d0d0d0' : '#666' }}>
+            {e.id}
+          </span>
           {s !== null && (
-            <span className="text-[9px] text-neutral-700 flex-shrink-0">{s} pts</span>
+            <span className="text-[9px] flex-shrink-0" style={{ color: '#333' }}>{s}</span>
           )}
         </div>
-        <p className="text-[10px] text-neutral-600 truncate mt-0.5 leading-snug">{e.tipologia}</p>
-        <div className="flex items-center gap-2 mt-1.5">
-          <span className="text-[9px] text-neutral-700">{e.modo_lab_sugerido}</span>
-          <span className="text-neutral-800 text-[9px]">·</span>
-          <span className="inline-flex items-center gap-1 text-[9px] text-neutral-700">
-            <span className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
-              style={{ background: PALETTE_DOTS[e.paleta_sugerida] ?? '#555' }} />
-            {e.paleta_sugerida}
+
+        <p className="text-[10px] leading-snug truncate mb-2.5" style={{ color: '#444' }}>
+          {e.tipologia}
+        </p>
+
+        {/* Indicators */}
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+              style={{ background: PALETTE_DOTS[e.paleta_sugerida] ?? '#444' }} />
+            <span className="text-[8px]" style={{ color: '#383838' }}>{e.paleta_sugerida}</span>
           </span>
+          <span style={{ color: '#282828' }}>·</span>
+          <span className="text-[8px]" style={{ color: '#383838' }}>{e.modo_lab_sugerido}</span>
         </div>
       </div>
     </button>
   )
 }
 
-// ─── Entry detail ─────────────────────────────────────────────────────────────
+// ─── Detail subcomponents ─────────────────────────────────────────────────────
 function Field({ label, value }) {
   if (value === null || value === undefined || value === '') return null
   return (
     <div className="flex gap-4 items-baseline">
-      <span className="text-[9px] tracking-[0.14em] uppercase text-neutral-700 w-32 flex-shrink-0">{label}</span>
-      <span className="text-[11px] text-neutral-400">{value}</span>
+      <span className="text-[9px] tracking-[0.14em] uppercase w-28 flex-shrink-0"
+        style={{ color: '#3a3a3a' }}>
+        {label}
+      </span>
+      <span className="text-[11px]" style={{ color: '#777' }}>{value}</span>
     </div>
   )
 }
 
+function Divider() {
+  return <div className="my-6" style={{ borderTop: '1px solid #1a1a1a' }} />
+}
+
+function CollapsibleRetrieval({ text }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-2 mb-2 group">
+        <span className="text-[9px] tracking-[0.18em] uppercase" style={{ color: '#333' }}>
+          Texto retrieval
+        </span>
+        <span className="text-[8px] transition-colors duration-150"
+          style={{ color: open ? '#555' : '#2a2a2a' }}>
+          {open ? '↑' : '↓'}
+        </span>
+      </button>
+      {open && (
+        <p className="text-[11px] leading-relaxed" style={{ color: '#474747' }}>
+          {text}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ─── Entry detail ─────────────────────────────────────────────────────────────
 function EntryDetail({ entry: e }) {
   return (
-    <div className="p-8 max-w-2xl">
-      {/* Header */}
-      <div className="flex items-start gap-6 mb-8">
+    <div className="max-w-xl">
+
+      {/* Block A — Image + identity */}
+      <div className="w-full h-64 overflow-hidden" style={{ background: '#0d0d0d' }}>
         <img
           src={`/${e.image_path}`}
           alt={e.id}
-          className="w-44 h-44 object-cover bg-neutral-900 flex-shrink-0"
+          className="w-full h-full object-cover"
           onError={ev => { ev.currentTarget.style.visibility = 'hidden' }}
         />
-        <div className="space-y-1.5 pt-1">
-          <p className="font-mono text-neutral-200 text-sm">{e.id}</p>
-          <p className="text-[11px] text-neutral-400 leading-snug">{e.tipologia}</p>
-          <p className="text-[10px] text-neutral-700 mt-1">
+      </div>
+
+      <div className="px-8 pt-5 pb-1">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="font-mono text-sm" style={{ color: '#c0c0c0' }}>{e.id}</span>
+          <span className="text-[9px] tracking-[0.14em] uppercase" style={{ color: '#333' }}>
             {e.cultura}{e.periodo ? ` · ${e.periodo}` : ''}
+          </span>
+        </div>
+        <p className="text-[11px] mt-1 leading-snug" style={{ color: '#555' }}>{e.tipologia}</p>
+      </div>
+
+      <div className="px-8">
+        <Divider />
+
+        {/* Block B — Translation parameters */}
+        <div className="space-y-2 mb-1">
+          <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2e2e2e' }}>
+            Traducción al sistema
           </p>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-3">
-            <Field label="Modo lab" value={e.modo_lab_sugerido} />
-            <Field label="Paleta" value={e.paleta_sugerida} />
-            <Field label="Densidad" value={e.densidad_sugerida} />
-            <Field label="Variación" value={e.variacion_sugerida !== null ? `${e.variacion_sugerida}%` : null} />
+          <div className="flex items-baseline gap-2">
+            <span className="text-[11px]" style={{ color: '#666' }}>{e.logica_formal}</span>
+            <span className="text-[9px]" style={{ color: '#2e2e2e' }}>→</span>
+            <span className="text-[11px]" style={{ color: '#888' }}>{e.modo_lab_sugerido}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full"
+                style={{ background: PALETTE_DOTS[e.paleta_sugerida] ?? '#444' }} />
+              <span className="text-[10px]" style={{ color: '#555' }}>{e.paleta_sugerida}</span>
+            </span>
+            <span style={{ color: '#282828' }}>·</span>
+            <span className="text-[10px]" style={{ color: '#555' }}>
+              densidad {e.densidad_sugerida}
+            </span>
+            <span style={{ color: '#282828' }}>·</span>
+            <span className="text-[10px]" style={{ color: '#555' }}>
+              var. {e.variacion_sugerida}%
+            </span>
           </div>
         </div>
+
+        <Divider />
+
+        {/* Block C — Formal reading */}
+        <div className="space-y-2.5 mb-1">
+          <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2e2e2e' }}>
+            Lectura formal
+          </p>
+          <Field label="Composición"     value={e.composicion} />
+          <Field label="Simetría"        value={e.simetria} />
+          <Field label="Densidad visual" value={e.densidad_visual} />
+          <Field label="Peso visual"     value={e.peso_visual} />
+          <Field label="Tono dominante"  value={e.tono_dominante} />
+          <Field label="Material"        value={e.material} />
+          <Field label="Técnica"         value={e.tecnica} />
+          <Field label="Motivos"         value={e.motivos?.join(', ')} />
+          <Field label="Tags"            value={e.tags?.join(', ')} />
+        </div>
+
+        {e.descripcion && (
+          <>
+            <Divider />
+            {/* Block D — Description (primary prose) */}
+            <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2e2e2e' }}>
+              Descripción
+            </p>
+            <p className="text-[11px] leading-relaxed mb-1" style={{ color: '#666' }}>
+              {e.descripcion}
+            </p>
+          </>
+        )}
+
+        {(e.texto_retrieval || e.notas_traduccion) && (
+          <>
+            <Divider />
+            {/* Block E — Secondary prose, collapsed */}
+            {e.texto_retrieval && (
+              <CollapsibleRetrieval text={e.texto_retrieval} />
+            )}
+            {e.notas_traduccion && (
+              <div className="mt-4">
+                <p className="text-[9px] tracking-[0.18em] uppercase mb-2" style={{ color: '#2e2e2e' }}>
+                  Notas de traducción
+                </p>
+                <p className="text-[11px] leading-relaxed italic" style={{ color: '#444' }}>
+                  {e.notas_traduccion}
+                </p>
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="h-12" /> {/* bottom breathing room */}
       </div>
-
-      {/* Fields */}
-      <div className="space-y-2.5 mb-7">
-        <Field label="Lógica formal"   value={e.logica_formal} />
-        <Field label="Composición"     value={e.composicion} />
-        <Field label="Simetría"        value={e.simetria} />
-        <Field label="Densidad visual" value={e.densidad_visual} />
-        <Field label="Peso visual"     value={e.peso_visual} />
-        <Field label="Tono dominante"  value={e.tono_dominante} />
-        <Field label="Material"        value={e.material} />
-        <Field label="Técnica"         value={e.tecnica} />
-        <Field label="Motivos"         value={e.motivos?.join(', ')} />
-        <Field label="Tags"            value={e.tags?.join(', ')} />
-      </div>
-
-      {/* Prose fields */}
-      {e.descripcion && (
-        <ProseBlock label="Descripción" text={e.descripcion} />
-      )}
-      {e.texto_retrieval && (
-        <ProseBlock label="Texto retrieval" text={e.texto_retrieval} muted />
-      )}
-      {e.notas_traduccion && (
-        <ProseBlock label="Notas de traducción" text={e.notas_traduccion} italic muted />
-      )}
-    </div>
-  )
-}
-
-function ProseBlock({ label, text, muted = false, italic = false }) {
-  return (
-    <div className="mb-5">
-      <p className="text-[9px] tracking-[0.18em] uppercase text-neutral-700 mb-2">{label}</p>
-      <p className={[
-        'text-[11px] leading-relaxed',
-        muted ? 'text-neutral-600' : 'text-neutral-400',
-        italic ? 'italic' : '',
-      ].join(' ')}>
-        {text}
-      </p>
     </div>
   )
 }
@@ -145,6 +235,7 @@ export default function CorpusBrowser({ onBack }) {
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-200 flex flex-col">
+
       {/* Top bar */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-neutral-900 flex-shrink-0">
         <span className="text-[10px] tracking-[0.22em] uppercase text-neutral-500">
@@ -164,22 +255,30 @@ export default function CorpusBrowser({ onBack }) {
           value={query}
           onChange={e => { setQuery(e.target.value); setSelected(null) }}
           placeholder="Buscar en corpus…"
-          className="w-full bg-neutral-900 text-neutral-200 text-xs px-4 py-2.5 outline-none border border-neutral-800 focus:border-neutral-600 transition-colors"
+          className="w-full text-xs px-4 py-2.5 outline-none transition-colors"
+          style={{
+            background: '#0d0d0d',
+            color: '#ccc',
+            border: '1px solid #1e1e1e',
+          }}
+          onFocus={ev => { ev.currentTarget.style.borderColor = '#333' }}
+          onBlur={ev => { ev.currentTarget.style.borderColor = '#1e1e1e' }}
           autoFocus
         />
-        <p className="text-[9px] text-neutral-700 mt-1.5 px-1">
+        <p className="text-[9px] mt-1.5 px-1" style={{ color: '#2e2e2e' }}>
           {query.trim()
-            ? `${results.length} resultado${results.length !== 1 ? 's' : ''} · ${entries.length} entradas`
-            : `${entries.length} entradas · escribe para filtrar`}
+            ? `${results.length} de ${entries.length}`
+            : `${entries.length} entradas`}
         </p>
       </div>
 
-      {/* Body: list + detail */}
+      {/* Body */}
       <div className="flex flex-1 overflow-hidden">
+
         {/* Results list */}
         <div className="w-72 flex-shrink-0 overflow-y-auto border-r border-neutral-900">
           {results.length === 0
-            ? <p className="px-4 py-6 text-[10px] text-neutral-700">Sin resultados.</p>
+            ? <p className="px-4 py-6 text-[10px]" style={{ color: '#2e2e2e' }}>Sin resultados.</p>
             : results.map(({ entry: e, score: s }) => (
                 <ResultCard
                   key={e.id}
@@ -198,8 +297,8 @@ export default function CorpusBrowser({ onBack }) {
             ? <EntryDetail entry={selected} />
             : (
               <div className="flex items-center justify-center h-full">
-                <p className="text-[10px] text-neutral-800">
-                  Selecciona una entrada para ver el detalle
+                <p className="text-[10px]" style={{ color: '#222' }}>
+                  Selecciona una entrada
                 </p>
               </div>
             )
