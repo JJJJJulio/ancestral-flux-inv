@@ -585,6 +585,37 @@ function LabView({ onBack }) {
   const pal = PALETAS[paleta]
   const svgRef = useRef(null)
 
+  const PRESET_MAX = 12
+  const STORAGE_KEY = 'ancestral-flux-presets'
+
+  const [presets, setPresets] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [] }
+    catch { return [] }
+  })
+
+  const persistPresets = (list) => {
+    setPresets(list)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+  }
+
+  const savePreset = useCallback(() => {
+    const baseName = `${forma} · ${PALETAS[paleta].label}`
+    const existing = presets.filter(p => p.name === baseName || p.name.startsWith(baseName + ' '))
+    const name = existing.length === 0 ? baseName : `${baseName} ${existing.length + 1}`
+    persistPresets([...presets, { id: Date.now(), name, forma, densidad, variacion, paleta }])
+  }, [forma, densidad, variacion, paleta, presets])
+
+  const loadPreset = useCallback((p) => {
+    setForma(p.forma)
+    setDensidad(p.densidad)
+    setVariacion(p.variacion)
+    setPaleta(p.paleta)
+  }, [])
+
+  const deletePreset = useCallback((id) => {
+    persistPresets(presets.filter(p => p.id !== id))
+  }, [presets])
+
   const buildSVGString = useCallback(() => {
     const svg = svgRef.current
     if (!svg) return null
@@ -666,7 +697,7 @@ function LabView({ onBack }) {
             <span className="text-[9px] tracking-[0.24em] uppercase text-neutral-600">Parámetros</span>
           </div>
 
-          <div className="flex flex-col px-5 py-6 gap-7">
+          <div className="flex flex-col px-5 py-6 gap-7 overflow-y-auto">
             <ControlRow label="Forma" value="">
               <div className="relative">
                 <select value={forma} onChange={e => setForma(e.target.value)}
@@ -727,6 +758,41 @@ function LabView({ onBack }) {
                 style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
                 Exportar PNG
               </button>
+            </div>
+
+            <div style={{ borderTop: `1px solid ${pal.dim}80` }} />
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] tracking-[0.24em] uppercase text-neutral-600">Presets</span>
+                <button
+                  onClick={savePreset}
+                  disabled={presets.length >= PRESET_MAX}
+                  className="text-[9px] tracking-widest uppercase transition-colors duration-150"
+                  style={{ color: presets.length >= PRESET_MAX ? '#333' : pal.mid }}>
+                  Guardar
+                </button>
+              </div>
+              <div className="flex flex-col gap-0.5 max-h-36 overflow-y-auto">
+                {presets.length === 0
+                  ? <span className="text-[10px] text-neutral-700 px-1">—</span>
+                  : presets.map(p => (
+                    <div key={p.id}
+                      className="flex items-center justify-between group px-2 py-1.5 cursor-pointer transition-colors duration-100"
+                      style={{ background: 'transparent' }}
+                      onMouseEnter={e => e.currentTarget.style.background = pal.dim + '44'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                      onClick={() => loadPreset(p)}>
+                      <span className="text-[10px] text-neutral-400 truncate pr-2 leading-none">{p.name}</span>
+                      <button
+                        onClick={e => { e.stopPropagation(); deletePreset(p.id) }}
+                        className="text-[9px] text-neutral-700 hover:text-neutral-400 transition-colors duration-100 flex-shrink-0 leading-none">
+                        ×
+                      </button>
+                    </div>
+                  ))
+                }
+              </div>
             </div>
           </div>
         </aside>
