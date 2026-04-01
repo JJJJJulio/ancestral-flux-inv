@@ -235,24 +235,134 @@ function EntryDetail({ entry: e, onApply }) {
   )
 }
 
+// ─── QueryResultDetail ────────────────────────────────────────────────────────
+// Muestra la respuesta estructurada de una consulta interpretada localmente.
+// Simula lo que devolvería una futura capa IA/RAG antes de activar el lab.
+// Se renderiza en el panel de detalle derecho, igual que EntryDetail.
+
+function QueryResultDetail({ profile, onApply }) {
+  const s  = profile.labSuggestion
+  const qi = profile.metadata.queryInterpretation ?? {}
+
+  // Etiqueta de fuente: visible solo cuando el valor viene de fallback, no de keyword
+  function SrcTag({ src }) {
+    if (!src || src === 'keyword') return null
+    return <span className="text-[8px] ml-2 truncate" style={{ color: '#252525' }}>{src}</span>
+  }
+
+  function Row({ label, value, src }) {
+    return (
+      <div className="flex items-baseline gap-3 py-1.5" style={{ borderBottom: '1px solid #0f0f0f' }}>
+        <span className="text-[9px] w-28 flex-shrink-0 tracking-[0.08em]" style={{ color: '#333' }}>
+          {label}
+        </span>
+        <span className="text-[11px]" style={{ color: '#666' }}>{value ?? '—'}</span>
+        <SrcTag src={src} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-xl">
+
+      {/* Header */}
+      <div className="px-8 pt-6 pb-5" style={{ borderBottom: '1px solid #141414' }}>
+        <p className="text-[8px] tracking-[0.22em] uppercase mb-2" style={{ color: '#252525' }}>
+          Dev · respuesta del sistema
+        </p>
+        <p className="text-[9px] mb-4" style={{ color: '#2a2a2a' }}>
+          simulación local — futura capa IA / RAG
+        </p>
+        <p className="font-mono text-[13px] leading-snug" style={{ color: '#777' }}>
+          "{profile.formalTraits.composicion ?? profile.metadata.label}"
+        </p>
+      </div>
+
+      {/* Recuperación del corpus */}
+      {retrieval && (
+        <div className="px-8 pt-5 pb-2" style={{ borderBottom: '1px solid #0f0f0f' }}>
+          <div className="flex items-baseline justify-between mb-3">
+            <p className="text-[9px] tracking-[0.18em] uppercase" style={{ color: '#3a3a3a' }}>
+              {retrieval.method === 'corpus-retrieval' ? 'Entrada recuperada' : 'Origen'}
+            </p>
+            <span className="text-[8px]" style={{
+              color: retrieval.method === 'corpus-retrieval' ? '#4a6a4a' : '#4a4a2a'
+            }}>
+              {retrieval.method === 'corpus-retrieval' ? '● corpus' : '○ sintético'}
+            </span>
+          </div>
+
+          {retrieval.method === 'corpus-retrieval' ? (
+            <>
+              <Row label="entrada"   value={retrieval.entryId} />
+              <Row label="tipología" value={retrieval.tipologia} />
+              <Row label="score"     value={`${retrieval.score} / umbral ${retrieval.threshold}`} />
+              <Row label="campos"    value={retrieval.matchedFields.join(', ')} />
+            </>
+          ) : (
+            <Row label="razón" value="sin match en corpus — perfil construido desde keywords" />
+          )}
+        </div>
+      )}
+
+      {/* Rasgos del perfil */}
+      <div className="px-8 pt-5 pb-2">
+        <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#3a3a3a' }}>
+          Parámetros del perfil
+        </p>
+        <Row label="régimen"     value={s.composition_regime}      src={qi?.regimeSource} />
+        <Row label="paleta"      value={s.paleta_sugerida}          src={qi?.paletaSource} />
+        <Row label="modo"        value={s.modo_lab_sugerido}        src={qi?.modoSource}  />
+        <Row label="center bias" value={s.center_bias}              src={qi?.biasSource}  />
+        <Row label="densidad"    value={s.densidad_sugerida} />
+        <Row label="variación"   value={`${s.variacion_sugerida}%`} />
+        <Row label="conexiones"  value={s.connection_style} />
+        <Row label="módulos"     value={s.module_family} />
+      </div>
+
+      {/* Metadata */}
+      <div className="px-8 pt-4 pb-2">
+        <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2a2a2a' }}>
+          Metadatos
+        </p>
+        <Row label="type"          value={profile.metadata.type} />
+        <Row label="generatedFrom" value={profile.metadata.generatedFrom} />
+        <Row label="lógica formal" value={profile.formalTraits.logicaFormal} />
+        <Row label="peso visual"   value={profile.formalTraits.pesoVisual} />
+        <Row label="id"            value={profile.id} />
+      </div>
+
+      {/* Acción */}
+      <div className="px-8 pt-5 pb-1">
+        <button
+          onClick={() => onApply(profileToLabParams(profile))}
+          className="text-[9px] tracking-[0.18em] uppercase px-4 py-2 transition-colors duration-150"
+          style={{ border: '1px solid #2a2a2a', color: '#555' }}
+          onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#444'; ev.currentTarget.style.color = '#aaa' }}
+          onMouseLeave={ev => { ev.currentTarget.style.borderColor = '#2a2a2a'; ev.currentTarget.style.color = '#555' }}>
+          Abrir en laboratorio →
+        </button>
+      </div>
+
+      <div className="h-12" />
+    </div>
+  )
+}
+
 // ─── Dev panel ────────────────────────────────────────────────────────────────
 // Simulación local del flujo futuro: consulta → perfil externo → laboratorio.
 // El input de consulta llama a interpretQuery() (reglas locales hoy, IA mañana).
 // Los perfiles fijos debajo son externalProfiles de prueba construidos a mano.
 
-function DevPanel({ onApply }) {
+function DevPanel({ onQueryResult, onApply }) {
   const [query, setQuery] = useState('')
-  const [lastLabel, setLastLabel] = useState(null)
 
   const submit = () => {
     const q = query.trim()
     if (!q) return
     const profile = interpretQuery(q)
-    setLastLabel(
-      `${profile.labSuggestion.composition_regime} · ${profile.labSuggestion.modo_lab_sugerido} · ${profile.labSuggestion.paleta_sugerida}`
-    )
     setQuery('')
-    onApply(profileToLabParams(profile))
+    onQueryResult(profile)   // muestra respuesta estructurada en panel derecho
   }
 
   return (
@@ -291,12 +401,6 @@ function DevPanel({ onApply }) {
             →
           </button>
         </div>
-
-        {lastLabel && (
-          <p className="text-[8px] px-0.5 truncate" style={{ color: '#2e2e2e' }}>
-            ↳ {lastLabel}
-          </p>
-        )}
       </div>
 
       {/* Sección: perfiles externos fijos */}
@@ -335,6 +439,7 @@ function DevPanel({ onApply }) {
 export default function CorpusBrowser({ onBack, onApply }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
+  const [queryResult, setQueryResult] = useState(null)
 
   const results = useMemo(() => {
     if (!query.trim()) return entries.map(e => ({ entry: e, score: null }))
@@ -343,6 +448,12 @@ export default function CorpusBrowser({ onBack, onApply }) {
 
   const handleSelect = (entry) => {
     setSelected(prev => prev?.id === entry.id ? null : entry)
+    setQueryResult(null)
+  }
+
+  const handleQueryResult = (profile) => {
+    setQueryResult(profile)
+    setSelected(null)
   }
 
   return (
@@ -409,7 +520,7 @@ export default function CorpusBrowser({ onBack, onApply }) {
               Mañana: interpretQuery() será reemplazado por llamada a IA/RAG.
           ──────────────────────────────────────────────────────────────────── */}
           {import.meta.env.DEV && (
-            <DevPanel onApply={onApply} />
+            <DevPanel onQueryResult={handleQueryResult} onApply={onApply} />
           )}
         </div>
 
@@ -417,6 +528,8 @@ export default function CorpusBrowser({ onBack, onApply }) {
         <div className="flex-1 overflow-y-auto">
           {selected
             ? <EntryDetail entry={selected} onApply={onApply} />
+            : queryResult
+            ? <QueryResultDetail profile={queryResult} onApply={onApply} />
             : (
               <div className="flex items-center justify-center h-full">
                 <p className="text-[10px]" style={{ color: '#222' }}>

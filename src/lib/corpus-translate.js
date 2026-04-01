@@ -235,10 +235,11 @@ export function buildExternalProfile(labSuggestion, opts = {}) {
     },
 
     metadata: {
-      type                : 'external-profile',     // distingue origen del perfil
+      type                : 'external-profile',
       generatedFrom       : opts.generatedFrom       ?? 'manual',
-      label               : opts.label               ?? null,   // etiqueta UI opcional
-      queryInterpretation : opts.queryInterpretation ?? null,   // trazabilidad del intérprete
+      label               : opts.label               ?? null,
+      queryInterpretation : opts.queryInterpretation ?? null,
+      retrieval           : opts.retrieval           ?? null,   // origen corpus o fallback
       readyForFutureAI    : true,
     },
   }

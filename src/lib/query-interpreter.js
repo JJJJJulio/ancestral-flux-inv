@@ -1,73 +1,95 @@
 // ─── Intérprete local de consultas ───────────────────────────────────────────
 // Capa de simulación del futuro flujo IA -> perfil -> laboratorio.
 //
-// HOY: convierte texto libre/semiestructurado en un externalProfile
-//      usando reglas locales, diccionarios y mapeos por palabras clave.
+// FLUJO ACTUAL (dos etapas):
+//   1. retrieveFromCorpus(query)  — intenta recuperar la entrada más cercana
+//      del corpus usando scoring local sobre campos reales.
+//      Si hay match (score >= THRESHOLD) → buildDerivedProfile(entry)
 //
-// MAÑANA: este módulo se reemplaza (o se envuelve) con una llamada a:
-//   - un modelo de lenguaje (Claude API, OpenAI, etc.)
-//   - un sistema RAG sobre el corpus
-//   - una API externa que devuelva directamente un labActivationPayload
+//   2. Fallback sintético         — si no hay match útil, construye un
+//      externalProfile desde keywords y reglas locales.
 //
-// El punto de integración futuro es claro:
-//   interpretQuery(text) → hoy: reglas locales
-//                        → mañana: await fetchAIProfile(text)
-//
-// La firma de salida NO cambia: siempre devuelve buildExternalProfile(...)
+// FUTURO: la etapa 1 se reemplaza con RAG real (embeddings + Claude API).
+// La firma de salida NO cambia: siempre devuelve un profile con labSuggestion.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { buildExternalProfile } from './corpus-translate.js'
+import { buildExternalProfile, buildDerivedProfile } from './corpus-translate.js'
+import { tokenize, fieldText }                        from './corpus-search.js'
+import entries                                        from '../../corpus/entries.json'
 
 // ─── Normalización ────────────────────────────────────────────────────────────
 function norm(s) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
-// ─── Diccionarios por dimensión ───────────────────────────────────────────────
-// Orden importante: primer match gana. Términos más específicos primero.
+// ─── Recuperación local del corpus ───────────────────────────────────────────
+// Pesos ajustados para recuperación semántica (distintos a los del browser).
+// logica_formal y composicion tienen más peso aquí porque la consulta suele
+// expresar intención formal, no nombres de piezas.
+
+const RETRIEVAL_WEIGHTS = {
+  logica_formal     : 4,
+  composicion       : 3,
+  tags              : 3,
+  texto_retrieval   : 2,
+  formas_dominantes : 2,
+  peso_visual       : 2,
+  modo_lab_sugerido : 2,
+  paleta_sugerida   : 2,
+  motivos           : 1,
+  simetria          : 1,
+  descripcion       : 1,
+}
+
+// Umbral mínimo para considerar un match útil del corpus.
+// Score < THRESHOLD → se usa el fallback sintético.
+const RETRIEVAL_THRESHOLD = 5
+
+function scoreEntry(entry, queryTokens) {
+  let total = 0
+  const matched = []
+  for (const [field, weight] of Object.entries(RETRIEVAL_WEIGHTS)) {
+    const fieldTokens = tokenize(fieldText(entry, field))
+    const hits = queryTokens.filter(qt =>
+      fieldTokens.some(t => t.includes(qt) || qt.includes(t))
+    )
+    if (hits.length > 0) {
+      total += hits.length * weight
+      matched.push(field)
+    }
+  }
+  return { score: total, matchedFields: matched }
+}
+
+function retrieveFromCorpus(rawText) {
+  const queryTokens = tokenize(rawText)
+  if (queryTokens.length === 0) return null
+
+  const results = entries
+    .map(e => {
+      const { score, matchedFields } = scoreEntry(e, queryTokens)
+      return { entry: e, score, matchedFields }
+    })
+    .filter(r => r.score >= RETRIEVAL_THRESHOLD)
+    .sort((a, b) => b.score - a.score)
+
+  return results[0] ?? null
+}
+
+// ─── Diccionarios para fallback sintético ─────────────────────────────────────
 
 const REGIME_MAP = [
-  {
-    keys  : ['axial', 'frontal', 'vertical', 'espina', 'columna',
-             'simetrico', 'simetria alta', 'tension', 'jerarquia', 'axialidad'],
-    value : 'axial',
-  },
-  {
-    keys  : ['radial', 'orbital', 'anillos', 'expansion', 'centrifugo',
-             'periferico', 'periferica', 'orbitando', 'circular'],
-    value : 'radial',
-  },
-  {
-    keys  : ['bandas', 'estratos', 'estrato', 'franjas', 'horizontal',
-             'segmentado', 'capas', 'banded', 'nivel', 'niveles'],
-    value : 'banded',
-  },
-  {
-    keys  : ['cluster', 'nucleos', 'disperso', 'dispersa', 'grupos',
-             'islas', 'nodos', 'fragmentado', 'polo', 'polos', 'separado'],
-    value : 'clustered',
-  },
+  { keys: ['axial', 'frontal', 'vertical', 'espina', 'columna', 'simetrico', 'simetria alta', 'tension', 'jerarquia', 'axialidad'], value: 'axial' },
+  { keys: ['radial', 'orbital', 'anillos', 'expansion', 'centrifugo', 'periferico', 'periferica', 'orbitando', 'circular'],         value: 'radial' },
+  { keys: ['bandas', 'estratos', 'estrato', 'franjas', 'horizontal', 'segmentado', 'capas', 'banded', 'nivel', 'niveles'],          value: 'banded' },
+  { keys: ['cluster', 'nucleos', 'disperso', 'dispersa', 'grupos', 'islas', 'nodos', 'fragmentado', 'polo', 'polos', 'separado'],   value: 'clustered' },
 ]
 
 const PALETA_MAP = [
-  {
-    keys  : ['tierra', 'ocre', 'terracota', 'calido', 'calida',
-             'marron', 'arcilla', 'dorado', 'arena', 'calido'],
-    value : 'Tierra',
-  },
-  {
-    keys  : ['obsidiana', 'oscuro', 'oscura', 'negro', 'noche',
-             'frio', 'fria', 'sombrio', 'morado', 'violeta', 'tenue'],
-    value : 'Obsidiana',
-  },
-  {
-    keys  : ['coral', 'rojo', 'rojizo', 'caliente', 'vibrante', 'naranja'],
-    value : 'Coral',
-  },
-  {
-    keys  : ['jade', 'verde', 'vegetal', 'fresco', 'fresca', 'natural'],
-    value : 'Jade',
-  },
+  { keys: ['tierra', 'ocre', 'terracota', 'calido', 'calida', 'marron', 'arcilla', 'dorado', 'arena'],        value: 'Tierra' },
+  { keys: ['obsidiana', 'oscuro', 'oscura', 'negro', 'noche', 'frio', 'fria', 'sombrio', 'morado', 'tenue'], value: 'Obsidiana' },
+  { keys: ['coral', 'rojo', 'rojizo', 'caliente', 'vibrante', 'naranja'],                                     value: 'Coral' },
+  { keys: ['jade', 'verde', 'vegetal', 'fresco', 'fresca', 'natural'],                                        value: 'Jade' },
 ]
 
 const MODO_MAP = [
@@ -77,7 +99,6 @@ const MODO_MAP = [
   { keys: ['espiral', 'fibonacci', 'caracol', 'helice'],                           value: 'Espiral' },
 ]
 
-// ─── Matching ─────────────────────────────────────────────────────────────────
 function matchFirst(text, map) {
   for (const { keys, value } of map) {
     if (keys.some(k => text.includes(norm(k)))) return value
@@ -85,53 +106,37 @@ function matchFirst(text, map) {
   return null
 }
 
-// ─── Densidad ─────────────────────────────────────────────────────────────────
 function deriveDensidad(t) {
-  if (/muy densa|muy denso|maxima densidad|altisima|saturado/.test(t))   return 11
+  if (/muy densa|muy denso|maxima densidad|altisima|saturado/.test(t))    return 11
   if (/densa|denso|alta densidad|compacto|compacta|cargado|lleno/.test(t)) return 9
-  if (/baja densidad|disperso|abierto|abierta|escasa|minima/.test(t))    return 3
-  // 'vacio' eliminado: "vacío central" ≠ densidad baja — es un rasgo de régimen
+  if (/baja densidad|disperso|abierto|abierta|escasa|minima/.test(t))     return 3
   return 7
 }
 
-// ─── Variación ────────────────────────────────────────────────────────────────
 function deriveVariacion(t) {
-  if (/muy alta variacion|libre|fluida|fluido|sin control|caos/.test(t))             return 80
-  if (/alta variacion|variable|dinamica|dinamico|irregular/.test(t))                  return 62
+  if (/muy alta variacion|libre|fluida|fluido|sin control|caos/.test(t))              return 80
+  if (/alta variacion|variable|dinamica|dinamico|irregular/.test(t))                   return 62
   if (/baja variacion|poca variacion|controlado|regular|fijo|rigido|compacto|compacta/.test(t)) return 14
-  // 'compacto' añadido: implica variación contenida además de densidad alta
-  if (/sin variacion|estatico|exacto|uniforme/.test(t))                               return 4
+  if (/sin variacion|estatico|exacto|uniforme/.test(t))                                return 4
   return 35
 }
 
-// ─── Center bias ──────────────────────────────────────────────────────────────
-// Devuelve null si no hay señal explícita → se usará defaultBiasForRegime().
 function deriveCenterBias(t) {
   if (/jerarquia superior|peso superior|superior.central|concentrado arriba/.test(t)) return 2.2
   if (/jerarquia central|peso central|focal|nucleo|concentrado/.test(t))              return 1.8
   if (/jerarquia/.test(t))                                                             return 1.8
-  // 'jerarquia' genérico → bias alto (señal de organización jerárquica)
   if (/periferico|periferica|expansivo|exterior|borde|vacio/.test(t))                 return 0.45
-  // 'vacio' → bias bajo (centro vacío → lectura periférica)
   if (/lateral|asimetrico/.test(t))                                                   return 0.6
-  return null  // sin señal explícita → se usa defaultBiasForRegime
+  return null
 }
 
-// ─── Bias por régimen (fallback cuando no hay señal explícita) ────────────────
-// Cada régimen tiene un bias estructuralmente coherente:
-//   axial    → fuerte concentración central
-//   radial   → concentración moderada (expansión desde centro)
-//   banded   → casi neutro (distribución uniforme en franjas)
-//   clustered→ periférico (los módulos se alejan del centro)
 function defaultBiasForRegime(regime) {
   if (regime === 'clustered') return 0.5
   if (regime === 'banded')    return 1.1
   if (regime === 'radial')    return 1.4
-  return 1.8   // axial
+  return 1.8
 }
 
-// ─── Connection style ─────────────────────────────────────────────────────────
-// Fallback por régimen: clustered → 'none' (grupos aislados por defecto)
 function deriveConnectionStyle(t, regime) {
   if (/sin conexion|aislado|sin linea|desconectado/.test(t)) return 'none'
   if (/curva|curvo|fluido|ondulante|suave/.test(t))          return 'curved'
@@ -139,23 +144,19 @@ function deriveConnectionStyle(t, regime) {
   return 'linear'
 }
 
-// ─── Module family ────────────────────────────────────────────────────────────
-// Fallback por régimen: radial → 'circle' (lectura orbital naturalmente circular)
 function deriveModuleFamily(t, regime) {
   if (/circular|circulos|discos|arcos|anillos|esfera/.test(t)) return 'circle'
   if (regime === 'radial')                                       return 'circle'
   return 'rect'
 }
 
-// ─── Modo (fallback por régimen) ──────────────────────────────────────────────
 function deriveModoFromRegime(regime) {
   if (regime === 'radial')    return 'Radial'
   if (regime === 'clustered') return 'Orgánico'
   if (regime === 'banded')    return 'Retícula'
-  return 'Retícula'   // axial
+  return 'Retícula'
 }
 
-// ─── Peso visual (para formalTraits) ─────────────────────────────────────────
 function derivePesoVisual(bias) {
   if (bias >= 2.0) return 'superior-central'
   if (bias >= 1.5) return 'centro-superior'
@@ -164,21 +165,40 @@ function derivePesoVisual(bias) {
 }
 
 // ─── Punto de entrada principal ───────────────────────────────────────────────
-// FUTURO: reemplazar el cuerpo de esta función con una llamada a la capa IA.
+// FUTURO: la etapa de recuperación se reemplaza con RAG real.
 // La firma de retorno no cambia.
 
 export function interpretQuery(rawText) {
   const t = norm(rawText)
 
-  // Dimensiones categoriales
+  // ── Etapa 1: recuperación del corpus ────────────────────────────────────────
+  const retrieved = retrieveFromCorpus(rawText)
+
+  if (retrieved) {
+    const base = buildDerivedProfile(retrieved.entry)
+    return {
+      ...base,
+      metadata: {
+        ...base.metadata,
+        retrieval: {
+          method       : 'corpus-retrieval',
+          entryId      : retrieved.entry.id,
+          tipologia    : retrieved.entry.tipologia,
+          score        : retrieved.score,
+          matchedFields: retrieved.matchedFields,
+          threshold    : RETRIEVAL_THRESHOLD,
+        },
+      },
+    }
+  }
+
+  // ── Etapa 2: fallback sintético (sin match en corpus) ────────────────────────
   const regime      = matchFirst(t, REGIME_MAP) ?? 'axial'
   const paleta      = matchFirst(t, PALETA_MAP) ?? 'Tierra'
   const modoMatched = matchFirst(t, MODO_MAP)
   const modo        = modoMatched ?? deriveModoFromRegime(regime)
-
-  // Center bias: señal explícita o fallback por régimen
-  const rawBias = deriveCenterBias(t)
-  const bias    = rawBias ?? defaultBiasForRegime(regime)
+  const rawBias     = deriveCenterBias(t)
+  const bias        = rawBias ?? defaultBiasForRegime(regime)
 
   const labSuggestion = {
     modo_lab_sugerido  : modo,
@@ -191,12 +211,11 @@ export function interpretQuery(rawText) {
     composition_regime : regime,
   }
 
-  // Trazabilidad de interpretación (útil para debug y futura capa IA)
   const queryInterpretation = {
-    regimeSource  : matchFirst(t, REGIME_MAP) ? 'keyword' : 'default-axial',
-    paletaSource  : matchFirst(t, PALETA_MAP) ? 'keyword' : 'default-Tierra',
-    modoSource    : modoMatched               ? 'keyword' : `regime-fallback(${regime})`,
-    biasSource    : rawBias !== null          ? 'keyword' : `regime-default(${regime}→${bias})`,
+    regimeSource : matchFirst(t, REGIME_MAP) ? 'keyword' : 'default-axial',
+    paletaSource : matchFirst(t, PALETA_MAP) ? 'keyword' : 'default-Tierra',
+    modoSource   : modoMatched               ? 'keyword' : `regime-fallback(${regime})`,
+    biasSource   : rawBias !== null          ? 'keyword' : `regime-default(${regime}→${bias})`,
   }
 
   return buildExternalProfile(labSuggestion, {
@@ -204,6 +223,7 @@ export function interpretQuery(rawText) {
     label               : rawText.trim().slice(0, 48),
     generatedFrom       : 'local-query-interpreter',
     queryInterpretation,
+    retrieval           : { method: 'synthetic-fallback', reason: 'no corpus match above threshold' },
     formalTraits        : {
       composicion      : rawText.trim(),
       simetria         : null,
