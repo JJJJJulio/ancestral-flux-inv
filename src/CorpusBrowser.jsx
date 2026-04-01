@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react'
 import entries from '../corpus/entries.json'
 import { searchCorpus } from './lib/corpus-search.js'
+import { translateEntry, profileToLabParams } from './lib/corpus-translate.js'
+import { DEV_PROFILES } from './lib/dev-profiles.js'
+import { interpretQuery } from './lib/query-interpreter.js'
 
 const PALETTE_DOTS = {
   Tierra   : '#c87840',
@@ -19,7 +22,7 @@ function ResultCard({ entry: e, score: s, selected, onSelect }) {
       onClick={() => onSelect(e)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="w-full flex items-start gap-3.5 px-4 py-4 text-left border-b transition-colors duration-100"
+      className="w-full flex items-start gap-4 px-4 py-5 text-left border-b transition-colors duration-100"
       style={{
         borderColor: '#141414',
         background: isSelected ? '#ffffff07' : hovered ? '#ffffff03' : 'transparent',
@@ -46,7 +49,7 @@ function ResultCard({ entry: e, score: s, selected, onSelect }) {
           )}
         </div>
 
-        <p className="text-[10px] leading-snug truncate mb-2.5" style={{ color: '#444' }}>
+        <p className="text-[10px] leading-snug truncate mb-2.5" style={{ color: '#555' }}>
           {e.tipologia}
         </p>
 
@@ -55,10 +58,10 @@ function ResultCard({ entry: e, score: s, selected, onSelect }) {
           <span className="inline-flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
               style={{ background: PALETTE_DOTS[e.paleta_sugerida] ?? '#444' }} />
-            <span className="text-[8px]" style={{ color: '#383838' }}>{e.paleta_sugerida}</span>
+            <span className="text-[8px]" style={{ color: '#4e4e4e' }}>{e.paleta_sugerida}</span>
           </span>
-          <span style={{ color: '#282828' }}>·</span>
-          <span className="text-[8px]" style={{ color: '#383838' }}>{e.modo_lab_sugerido}</span>
+          <span style={{ color: '#3a3a3a' }}>·</span>
+          <span className="text-[8px]" style={{ color: '#4e4e4e' }}>{e.modo_lab_sugerido}</span>
         </div>
       </div>
     </button>
@@ -71,7 +74,7 @@ function Field({ label, value }) {
   return (
     <div className="flex gap-4 items-baseline">
       <span className="text-[9px] tracking-[0.14em] uppercase w-28 flex-shrink-0"
-        style={{ color: '#3a3a3a' }}>
+        style={{ color: '#4a4a4a' }}>
         {label}
       </span>
       <span className="text-[11px]" style={{ color: '#777' }}>{value}</span>
@@ -108,16 +111,16 @@ function CollapsibleRetrieval({ text }) {
 }
 
 // ─── Entry detail ─────────────────────────────────────────────────────────────
-function EntryDetail({ entry: e }) {
+function EntryDetail({ entry: e, onApply }) {
   return (
     <div className="max-w-xl">
 
       {/* Block A — Image + identity */}
-      <div className="w-full h-64 overflow-hidden" style={{ background: '#0d0d0d' }}>
+      <div className="w-full h-72 overflow-hidden flex items-center justify-center" style={{ background: '#0d0d0d' }}>
         <img
           src={`/${e.image_path}`}
           alt={e.id}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain"
           onError={ev => { ev.currentTarget.style.visibility = 'hidden' }}
         />
       </div>
@@ -132,17 +135,30 @@ function EntryDetail({ entry: e }) {
         <p className="text-[11px] mt-1 leading-snug" style={{ color: '#555' }}>{e.tipologia}</p>
       </div>
 
+      {onApply && (
+        <div className="px-8 pt-4 pb-1">
+          <button
+            onClick={() => onApply(translateEntry(e))}
+            className="text-[9px] tracking-[0.18em] uppercase px-4 py-2 transition-colors duration-150"
+            style={{ border: '1px solid #2a2a2a', color: '#555' }}
+            onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#444'; ev.currentTarget.style.color = '#aaa' }}
+            onMouseLeave={ev => { ev.currentTarget.style.borderColor = '#2a2a2a'; ev.currentTarget.style.color = '#555' }}>
+            Abrir en laboratorio →
+          </button>
+        </div>
+      )}
+
       <div className="px-8">
         <Divider />
 
         {/* Block B — Translation parameters */}
         <div className="space-y-2 mb-1">
-          <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2e2e2e' }}>
+          <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#3a3a3a' }}>
             Traducción al sistema
           </p>
           <div className="flex items-baseline gap-2">
             <span className="text-[11px]" style={{ color: '#666' }}>{e.logica_formal}</span>
-            <span className="text-[9px]" style={{ color: '#2e2e2e' }}>→</span>
+            <span className="text-[9px]" style={{ color: '#3a3a3a' }}>→</span>
             <span className="text-[11px]" style={{ color: '#888' }}>{e.modo_lab_sugerido}</span>
           </div>
           <div className="flex items-center gap-3">
@@ -166,7 +182,7 @@ function EntryDetail({ entry: e }) {
 
         {/* Block C — Formal reading */}
         <div className="space-y-2.5 mb-1">
-          <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2e2e2e' }}>
+          <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#3a3a3a' }}>
             Lectura formal
           </p>
           <Field label="Composición"     value={e.composicion} />
@@ -184,7 +200,7 @@ function EntryDetail({ entry: e }) {
           <>
             <Divider />
             {/* Block D — Description (primary prose) */}
-            <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#2e2e2e' }}>
+            <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#3a3a3a' }}>
               Descripción
             </p>
             <p className="text-[11px] leading-relaxed mb-1" style={{ color: '#666' }}>
@@ -202,10 +218,10 @@ function EntryDetail({ entry: e }) {
             )}
             {e.notas_traduccion && (
               <div className="mt-4">
-                <p className="text-[9px] tracking-[0.18em] uppercase mb-2" style={{ color: '#2e2e2e' }}>
+                <p className="text-[9px] tracking-[0.18em] uppercase mb-2" style={{ color: '#3a3a3a' }}>
                   Notas de traducción
                 </p>
-                <p className="text-[11px] leading-relaxed italic" style={{ color: '#444' }}>
+                <p className="text-[11px] leading-relaxed italic" style={{ color: '#585858' }}>
                   {e.notas_traduccion}
                 </p>
               </div>
@@ -219,8 +235,104 @@ function EntryDetail({ entry: e }) {
   )
 }
 
+// ─── Dev panel ────────────────────────────────────────────────────────────────
+// Simulación local del flujo futuro: consulta → perfil externo → laboratorio.
+// El input de consulta llama a interpretQuery() (reglas locales hoy, IA mañana).
+// Los perfiles fijos debajo son externalProfiles de prueba construidos a mano.
+
+function DevPanel({ onApply }) {
+  const [query, setQuery] = useState('')
+  const [lastLabel, setLastLabel] = useState(null)
+
+  const submit = () => {
+    const q = query.trim()
+    if (!q) return
+    const profile = interpretQuery(q)
+    setLastLabel(
+      `${profile.labSuggestion.composition_regime} · ${profile.labSuggestion.modo_lab_sugerido} · ${profile.labSuggestion.paleta_sugerida}`
+    )
+    setQuery('')
+    onApply(profileToLabParams(profile))
+  }
+
+  return (
+    <div className="border-t mt-1" style={{ borderColor: '#1a1a1a' }}>
+
+      {/* Sección: consulta libre */}
+      <p className="px-4 pt-4 pb-2 text-[8px] tracking-[0.22em] uppercase"
+        style={{ color: '#2a2a2a' }}>
+        Dev · consulta
+      </p>
+
+      <div className="px-4 pb-3 space-y-1.5">
+        <div className="flex gap-1.5">
+          <input
+            type="text"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && submit()}
+            placeholder="radial oscuro con baja variación…"
+            className="flex-1 text-[10px] px-2.5 py-1.5 outline-none"
+            style={{
+              background  : '#0d0d0d',
+              color       : '#888',
+              border      : '1px solid #222',
+              minWidth    : 0,
+            }}
+            onFocus={ev  => { ev.currentTarget.style.borderColor = '#333' }}
+            onBlur={ev   => { ev.currentTarget.style.borderColor = '#222' }}
+          />
+          <button
+            onClick={submit}
+            className="text-[10px] px-2.5 py-1.5 flex-shrink-0 transition-colors duration-100"
+            style={{ border: '1px solid #222', color: '#444', background: 'transparent' }}
+            onMouseEnter={ev => { ev.currentTarget.style.color = '#888'; ev.currentTarget.style.borderColor = '#333' }}
+            onMouseLeave={ev => { ev.currentTarget.style.color = '#444'; ev.currentTarget.style.borderColor = '#222' }}>
+            →
+          </button>
+        </div>
+
+        {lastLabel && (
+          <p className="text-[8px] px-0.5 truncate" style={{ color: '#2e2e2e' }}>
+            ↳ {lastLabel}
+          </p>
+        )}
+      </div>
+
+      {/* Sección: perfiles externos fijos */}
+      <p className="px-4 pt-1 pb-2 text-[8px] tracking-[0.22em] uppercase"
+        style={{ color: '#2a2a2a' }}>
+        Dev · perfiles externos
+      </p>
+      {DEV_PROFILES.map(profile => (
+        <button
+          key={profile.id}
+          onClick={() => onApply(profileToLabParams(profile))}
+          className="w-full flex items-start gap-3 px-4 py-3 text-left border-b transition-colors duration-100"
+          style={{ borderColor: '#111', background: 'transparent' }}
+          onMouseEnter={ev => { ev.currentTarget.style.background = '#ffffff04' }}
+          onMouseLeave={ev => { ev.currentTarget.style.background = 'transparent' }}>
+          <div className="flex-1 min-w-0">
+            <span className="block text-[10px] mb-1" style={{ color: '#444' }}>
+              {profile.metadata.label ?? profile.id}
+            </span>
+            <span className="block text-[8px]" style={{ color: '#2e2e2e' }}>
+              {profile.labSuggestion.composition_regime}
+              {' · '}
+              {profile.labSuggestion.modo_lab_sugerido}
+              {' · '}
+              {profile.labSuggestion.paleta_sugerida}
+            </span>
+          </div>
+          <span className="text-[8px] flex-shrink-0 mt-0.5" style={{ color: '#222' }}>→</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function CorpusBrowser({ onBack }) {
+export default function CorpusBrowser({ onBack, onApply }) {
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
 
@@ -265,7 +377,7 @@ export default function CorpusBrowser({ onBack }) {
           onBlur={ev => { ev.currentTarget.style.borderColor = '#1e1e1e' }}
           autoFocus
         />
-        <p className="text-[9px] mt-1.5 px-1" style={{ color: '#2e2e2e' }}>
+        <p className="text-[9px] mt-1.5 px-1" style={{ color: '#3a3a3a' }}>
           {query.trim()
             ? `${results.length} de ${entries.length}`
             : `${entries.length} entradas`}
@@ -278,7 +390,7 @@ export default function CorpusBrowser({ onBack }) {
         {/* Results list */}
         <div className="w-72 flex-shrink-0 overflow-y-auto border-r border-neutral-900">
           {results.length === 0
-            ? <p className="px-4 py-6 text-[10px]" style={{ color: '#2e2e2e' }}>Sin resultados.</p>
+            ? <p className="px-4 py-6 text-[10px]" style={{ color: '#3a3a3a' }}>Sin resultados.</p>
             : results.map(({ entry: e, score: s }) => (
                 <ResultCard
                   key={e.id}
@@ -289,12 +401,22 @@ export default function CorpusBrowser({ onBack }) {
                 />
               ))
           }
+
+          {/* ── Dev: capa local de consulta + perfiles externos ──────────────
+              Solo visible en entorno de desarrollo (import.meta.env.DEV).
+              Simula el futuro flujo: consulta → IA → externalProfile → lab.
+              Hoy: interpretQuery() resuelve con reglas locales y diccionarios.
+              Mañana: interpretQuery() será reemplazado por llamada a IA/RAG.
+          ──────────────────────────────────────────────────────────────────── */}
+          {import.meta.env.DEV && (
+            <DevPanel onApply={onApply} />
+          )}
         </div>
 
         {/* Detail panel */}
         <div className="flex-1 overflow-y-auto">
           {selected
-            ? <EntryDetail entry={selected} />
+            ? <EntryDetail entry={selected} onApply={onApply} />
             : (
               <div className="flex items-center justify-center h-full">
                 <p className="text-[10px]" style={{ color: '#222' }}>
