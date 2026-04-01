@@ -310,10 +310,20 @@ function retrieveFromCorpus(rawTokens, synTokens, anchor) {
     )
 
   // Si hay ancla pero ninguna entrada la satisface → forzar fallback sintético.
-  // Así "espira" no devuelve una entrada arbitraria: genera el perfil correcto.
   if (anchor && results.length > 0 && results[0].anchorScore === 0) return null
+  if (!results[0]) return null
 
-  return results[0] ?? null
+  // Devolver el match principal + hasta 3 candidatas para la UI
+  return {
+    ...results[0],
+    candidates: results.slice(0, 3).map(r => ({
+      entryId      : r.entry.id,
+      tipologia    : r.entry.tipologia,
+      score        : r.score,
+      anchorScore  : r.anchorScore === Infinity ? null : r.anchorScore,
+      matchedTerms : r.matchedTerms,
+    })),
+  }
 }
 
 // ─── Diccionarios para fallback sintético ─────────────────────────────────────
@@ -432,6 +442,7 @@ export function interpretQuery(rawText) {
           score         : retrieved.score,
           matchedFields : retrieved.matchedFields,
           matchedTerms  : retrieved.matchedTerms,
+          candidates    : retrieved.candidates,
           anchor        : anchor ? { regime: anchor.regime, term: anchor.matchedToken } : null,
           tokenTiers,
           threshold     : RETRIEVAL_THRESHOLD,

@@ -318,15 +318,60 @@ function QueryResultDetail({ profile, onApply }) {
           )}
 
           {retrieval.method === 'corpus-retrieval' ? (
-            <>
-              <Row label="entrada"   value={retrieval.entryId} />
-              <Row label="tipología" value={retrieval.tipologia} />
-              <Row label="score"     value={`${retrieval.score} / umbral ${retrieval.threshold}`} />
-              <Row label="campos"    value={retrieval.matchedFields.join(', ')} />
-              {retrieval.matchedTerms?.length > 0 && (
-                <Row label="términos" value={retrieval.matchedTerms.join(' · ')} />
-              )}
-            </>
+            <div className="mt-1">
+              {(retrieval.candidates ?? [{ entryId: retrieval.entryId, tipologia: retrieval.tipologia, score: retrieval.score, matchedTerms: retrieval.matchedTerms }]).map((c, i) => {
+                const isMain = i === 0
+                const corpusEntry = entries.find(e => e.id === c.entryId)
+                const directTerms = (c.matchedTerms ?? []).filter(t => !t.startsWith('≈'))
+                return (
+                  <div key={c.entryId}
+                    className="flex items-start gap-3 py-2"
+                    style={{ borderBottom: '1px solid #0a0a0a', opacity: isMain ? 1 : 0.55 }}>
+
+                    {/* Índice */}
+                    <span className="text-[8px] w-3 flex-shrink-0 pt-0.5" style={{ color: isMain ? '#4a6a4a' : '#2a2a2a' }}>
+                      {i + 1}
+                    </span>
+
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2 mb-0.5">
+                        <span className="text-[10px] font-mono" style={{ color: isMain ? '#888' : '#555' }}>
+                          {c.entryId}
+                        </span>
+                        <span className="text-[8px]" style={{ color: '#2e2e2e' }}>
+                          {c.score}pts
+                          {c.anchorScore > 0 ? ` · ac:${c.anchorScore}` : ''}
+                        </span>
+                        {isMain && (
+                          <span className="text-[7px] tracking-widest uppercase" style={{ color: '#4a6a4a' }}>principal</span>
+                        )}
+                      </div>
+                      <p className="text-[9px] truncate mb-0.5" style={{ color: '#444' }}>
+                        {c.tipologia}
+                      </p>
+                      {directTerms.length > 0 && (
+                        <p className="text-[8px] truncate" style={{ color: '#2a2a2a' }}>
+                          {directTerms.slice(0, 5).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Botón abrir */}
+                    {corpusEntry && (
+                      <button
+                        onClick={() => onApply(translateEntry(corpusEntry))}
+                        className="text-[9px] flex-shrink-0 px-2 py-1 self-center transition-colors duration-100"
+                        style={{ border: '1px solid #1e1e1e', color: '#333', background: 'transparent' }}
+                        onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#3a3a3a'; ev.currentTarget.style.color = '#888' }}
+                        onMouseLeave={ev => { ev.currentTarget.style.borderColor = '#1e1e1e'; ev.currentTarget.style.color = '#333' }}>
+                        →
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
           ) : (
             <Row label="razón" value={retrieval.reason ?? 'sin match en corpus'} />
           )}
