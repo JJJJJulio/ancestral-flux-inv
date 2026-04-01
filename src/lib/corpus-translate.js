@@ -128,6 +128,13 @@ const REGIME_OVERRIDES = {
   'jc_003': 'radial',
   'jc_004': 'clustered',
   'jc_010': 'banded',
+  // jc_011–020: entradas donde logica_formal no deriva el régimen correcto
+  'jc_011': 'radial',    // sello espiral → expansión centrífuga
+  'jc_012': 'radial',    // máscara con corona irradiante
+  'jc_013': 'radial',    // vasija globular concéntrica
+  'jc_017': 'banded',    // vasija efigie bipartita → dos estratos
+  'jc_018': 'radial',    // tocado helicoidal → expansión rotacional
+  'jc_020': 'radial',    // ornamentación perimetral irradiante
 }
 
 function deriveRegime(entry) {
