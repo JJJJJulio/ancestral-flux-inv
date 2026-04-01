@@ -138,7 +138,12 @@ function EntryDetail({ entry: e, onApply }) {
       {onApply && (
         <div className="px-8 pt-4 pb-1">
           <button
-            onClick={() => onApply(translateEntry(e))}
+            onClick={() => onApply(translateEntry(e), {
+              label     : e.tipologia,
+              id        : e.id,
+              image_path: e.image_path,
+              sourceType: 'corpus-entry',
+            })}
             className="text-[9px] tracking-[0.18em] uppercase px-4 py-2 transition-colors duration-150"
             style={{ border: '1px solid #2a2a2a', color: '#555' }}
             onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#444'; ev.currentTarget.style.color = '#aaa' }}
@@ -471,7 +476,12 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
                 {/* Abrir directo */}
                 {corpusEntry && (
                   <button
-                    onClick={ev => { ev.stopPropagation(); onApply(translateEntry(corpusEntry)) }}
+                    onClick={ev => { ev.stopPropagation(); onApply(translateEntry(corpusEntry), {
+                      label     : corpusEntry.tipologia,
+                      id        : corpusEntry.id,
+                      image_path: corpusEntry.image_path,
+                      sourceType: 'corpus-entry',
+                    }) }}
                     className="text-[9px] flex-shrink-0 px-2 py-1 transition-colors duration-100"
                     style={{ border: '1px solid #1e1e1e', color: '#333', background: 'transparent' }}
                     onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#3a3a3a'; ev.currentTarget.style.color = '#888' }}
@@ -533,7 +543,17 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
       {/* Acción */}
       <div className="px-8 pt-5 pb-1">
         <button
-          onClick={() => onApply(profileToLabParams(profile))}
+          onClick={() => {
+            const srcEntry = profile.sourceEntryId
+              ? entries.find(e => e.id === profile.sourceEntryId)
+              : null
+            onApply(profileToLabParams(profile), {
+              label     : profile.metadata.label ?? profile.formalTraits?.composicion ?? profile.id,
+              id        : profile.id,
+              image_path: srcEntry?.image_path ?? null,
+              sourceType: profile.metadata.generatedFrom,
+            })
+          }}
           className="text-[9px] tracking-[0.18em] uppercase px-4 py-2 transition-colors duration-150"
           style={{ border: '1px solid #2a2a2a', color: '#555' }}
           onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#444'; ev.currentTarget.style.color = '#aaa' }}

@@ -728,7 +728,7 @@ function HomeView({ onEnter }) {
   )
 }
 
-function LabView({ onBack, onCorpus, translation, onTranslationApplied }) {
+function LabView({ onBack, onCorpus, translation, onTranslationApplied, activeSource }) {
   const [forma, setForma] = useState('Retícula')
   const [densidad, setDensidad] = useState(5)
   const [variacion, setVariacion] = useState(30)
@@ -873,6 +873,44 @@ function LabView({ onBack, onCorpus, translation, onTranslationApplied }) {
             <span className="text-[9px] tracking-[0.24em] uppercase text-neutral-600">Parámetros</span>
           </div>
 
+          {/* Origen activo */}
+          {activeSource && (() => {
+            const TYPE_LABEL = {
+              'corpus-entry'        : 'entrada',
+              'corpus-entry-profile': 'entrada',
+              'hybrid-synthesis'    : 'síntesis',
+              'external-profile'    : 'consulta',
+              'dev-test'            : 'dev',
+            }
+            const typeLabel = TYPE_LABEL[activeSource.sourceType] ?? activeSource.sourceType ?? '—'
+            return (
+              <div className="px-4 py-3 flex items-start gap-2.5"
+                style={{ borderBottom: `1px solid ${pal.mid}18` }}>
+                {activeSource.image_path && (
+                  <img
+                    src={`/${activeSource.image_path}`}
+                    alt={activeSource.id}
+                    className="w-8 h-8 object-cover flex-shrink-0"
+                    style={{ background: '#111', opacity: 0.75 }}
+                    onError={ev => { ev.currentTarget.style.display = 'none' }}
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[9px] truncate leading-snug" style={{ color: '#666' }}>
+                    {activeSource.label ?? activeSource.id}
+                  </p>
+                  <div className="flex items-baseline gap-1.5 mt-0.5">
+                    <span className="text-[8px] font-mono" style={{ color: '#3a3a3a' }}>
+                      {activeSource.id}
+                    </span>
+                    <span style={{ color: '#252525' }}>·</span>
+                    <span className="text-[8px]" style={{ color: '#2e2e2e' }}>{typeLabel}</span>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+
           <div className="flex flex-col px-5 py-6 gap-7 overflow-y-auto">
             <ControlRow label="Forma" value="">
               <div className="relative">
@@ -982,14 +1020,16 @@ export default function App() {
   const [view, setView] = useState('home')
   const [visible, setVisible] = useState(true)
   const [pendingTranslation, setPendingTranslation] = useState(null)
+  const [activeSource, setActiveSource] = useState(null)
 
   const navigate = (target) => {
     setVisible(false)
     setTimeout(() => { setView(target); setVisible(true) }, 200)
   }
 
-  const handleApplyTranslation = (t) => {
+  const handleApplyTranslation = (t, source = null) => {
     setPendingTranslation(t)
+    setActiveSource(source)
     navigate('lab')
   }
 
@@ -1008,6 +1048,7 @@ export default function App() {
             onCorpus={() => navigate('corpus')}
             translation={pendingTranslation}
             onTranslationApplied={() => setPendingTranslation(null)}
+            activeSource={activeSource}
           />
       }
     </div>
