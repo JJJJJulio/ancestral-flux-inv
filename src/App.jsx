@@ -168,6 +168,48 @@ function MReticula({ cx, cy, size, color, bright, dim, rotation, zone, mouse }) 
   )
 }
 
+// ─── Circle module (family: circle) ──────────────────────────────────────────
+function MCircle({ cx, cy, size, color, bright, dim, rotation, zone, mouse }) {
+  const rep = repulse(cx, cy, mouse)
+  const rot = rotation + rep.str * 7 * (rep.dx >= 0 ? 1 : -1)
+  const focal = zone === 0
+  const s = size * (focal ? 0.70 : 0.60)
+  const c = focal ? bright : color
+  const sw = focal ? 1.0 : 0.72
+
+  const frame = <circle cx={cx} cy={cy} r={s} fill="none" stroke={dim} strokeWidth="0.5" />
+
+  let inner
+  if (zone === 0) {
+    inner = (
+      <>
+        <circle cx={cx} cy={cy} r={s * 0.52} fill="none" stroke={c} strokeWidth={sw} />
+        <line x1={cx - s * 0.80} y1={cy} x2={cx + s * 0.80} y2={cy} stroke={c} strokeWidth={sw * 0.55} strokeOpacity="0.45" />
+        <line x1={cx} y1={cy - s * 0.80} x2={cx} y2={cy + s * 0.80} stroke={c} strokeWidth={sw * 0.55} strokeOpacity="0.45" />
+      </>
+    )
+  } else if (zone === 1) {
+    inner = <circle cx={cx} cy={cy} r={s * 0.52} fill="none" stroke={c} strokeWidth={sw} />
+  } else {
+    inner = [0, 1, 2, 3].map(i => {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4
+      return <line key={i}
+        x1={cx + Math.cos(a) * s * 0.32} y1={cy + Math.sin(a) * s * 0.32}
+        x2={cx + Math.cos(a) * s * 0.72} y2={cy + Math.sin(a) * s * 0.72}
+        stroke={c} strokeWidth={sw} />
+    })
+  }
+
+  return (
+    <g style={{ transform: `translate(${rep.dx}px, ${rep.dy}px)`, transition: mouse ? T_ACTIVE : T_RELEASE }}>
+      <g transform={`rotate(${rot},${cx},${cy})`}>
+        {frame}{inner}
+        <circle cx={cx} cy={cy} r={s * 0.11} fill={c} />
+      </g>
+    </g>
+  )
+}
+
 // ─── Radial system ────────────────────────────────────────────────────────────
 function RadialSystem({ pal, densidad, variacion, mouse }) {
   const rings = Math.max(2, Math.round(densidad * 0.65))
@@ -221,7 +263,7 @@ function RadialSystem({ pal, densidad, variacion, mouse }) {
 }
 
 // ─── Orgánico system ──────────────────────────────────────────────────────────
-function OrganicSystem({ points, pal, variacion, mouse }) {
+function OrganicSystem({ points, pal, variacion, mouse, connectionStyle = 'linear' }) {
   const connections = useMemo(() => {
     const conns = []
     for (let i = 0; i < points.length; i++) {
@@ -240,18 +282,20 @@ function OrganicSystem({ points, pal, variacion, mouse }) {
   return (
     <g>
       {/* Connection network — endpoints follow repulsion */}
-      {connections.map(({ i, j, avgDist }) => {
+      {connectionStyle !== 'none' && connections.map(({ i, j, avgDist }) => {
         const p = points[i], q = points[j]
         const rp = repulse(p.cx, p.cy, mouse)
         const rq = repulse(q.cx, q.cy, mouse)
-        return (
-          <line key={`cn-${i}-${j}`}
-            x1={p.cx + rp.dx} y1={p.cy + rp.dy}
-            x2={q.cx + rq.dx} y2={q.cy + rq.dy}
-            stroke={pal.mid} strokeWidth="0.4"
-            strokeOpacity={Math.max(0.06, 0.38 - avgDist * 0.48)}
-          />
-        )
+        const x1 = p.cx + rp.dx, y1 = p.cy + rp.dy
+        const x2 = q.cx + rq.dx, y2 = q.cy + rq.dy
+        const opacity = Math.max(0.06, 0.38 - avgDist * 0.48)
+        const sharedProps = { stroke: pal.mid, strokeWidth: '0.4', strokeOpacity: opacity }
+        if (connectionStyle === 'curved') {
+          const mx = (x1 + x2) / 2 + (y2 - y1) * 0.28
+          const my = (y1 + y2) / 2 - (x2 - x1) * 0.28
+          return <path key={`cn-${i}-${j}`} fill="none" d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} {...sharedProps} />
+        }
+        return <line key={`cn-${i}-${j}`} x1={x1} y1={y1} x2={x2} y2={y2} {...sharedProps} />
       })}
 
       {/* Polygon modules */}
@@ -282,7 +326,7 @@ function OrganicSystem({ points, pal, variacion, mouse }) {
 }
 
 // ─── Espiral system ───────────────────────────────────────────────────────────
-function EspiralSystem({ points, pal, mouse }) {
+function EspiralSystem({ points, pal, mouse, connectionStyle = 'linear' }) {
   const ARM_STEP = 8
   const indexMap = useMemo(() => {
     const m = {}
@@ -293,20 +337,22 @@ function EspiralSystem({ points, pal, mouse }) {
   return (
     <g>
       {/* Fibonacci arm lines — endpoints follow repulsion */}
-      {points.map(p => {
+      {connectionStyle !== 'none' && points.map(p => {
         const prev = indexMap[p.index - ARM_STEP]
         if (!prev) return null
         const rp = repulse(p.cx, p.cy, mouse)
         const rq = repulse(prev.cx, prev.cy, mouse)
         const avgDist = (p.dist + prev.dist) / 2
-        return (
-          <line key={`arm-${p.index}`}
-            x1={p.cx + rp.dx} y1={p.cy + rp.dy}
-            x2={prev.cx + rq.dx} y2={prev.cy + rq.dy}
-            stroke={pal.mid} strokeWidth="0.38"
-            strokeOpacity={Math.max(0.06, 0.32 - avgDist * 0.38)}
-          />
-        )
+        const x1 = p.cx + rp.dx, y1 = p.cy + rp.dy
+        const x2 = prev.cx + rq.dx, y2 = prev.cy + rq.dy
+        const opacity = Math.max(0.06, 0.32 - avgDist * 0.38)
+        const sharedProps = { stroke: pal.mid, strokeWidth: '0.38', strokeOpacity: opacity }
+        if (connectionStyle === 'curved') {
+          const mx = (x1 + x2) / 2 + (y2 - y1) * 0.28
+          const my = (y1 + y2) / 2 - (x2 - x1) * 0.28
+          return <path key={`arm-${p.index}`} fill="none" d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} {...sharedProps} />
+        }
+        return <line key={`arm-${p.index}`} x1={x1} y1={y1} x2={x2} y2={y2} {...sharedProps} />
       })}
 
       {/* Diamond modules */}
@@ -335,7 +381,82 @@ function EspiralSystem({ points, pal, mouse }) {
 }
 
 // ─── Spatial layouts ──────────────────────────────────────────────────────────
-function buildPoints(forma, densidad, variacion) {
+// centerBias: 1.0 = neutral (current behavior), >1 = strong center, <1 = flat/peripheral
+function warpDist(dist, centerBias) {
+  return Math.pow(Math.min(dist, 0.999), centerBias)
+}
+
+// ─── compositionRegime warp ───────────────────────────────────────────────────
+// Post-procesa el array de puntos para aplicar la gramática espacial del régimen.
+// Opera sobre posiciones (cx, cy); los demás campos del punto no se alteran.
+//
+// axial    → colapsa cx hacia la espina vertical central (CX), lectura frontal
+// radial   → cuantiza la distancia al centro en anillos discretos
+// banded   → atrae cy hacia los centros de N bandas horizontales
+// clustered→ atrae cada punto hacia el polo de clúster más cercano
+
+function warpByRegime(points, regime) {
+  if (!regime || regime === 'none') return points
+
+  if (regime === 'axial') {
+    const PULL = 0.68  // qué fracción del desplazamiento x se anula
+    return points.map(p => ({
+      ...p,
+      cx: CX + (p.cx - CX) * (1 - PULL),
+    }))
+  }
+
+  if (regime === 'radial') {
+    const NUM_RINGS = 4
+    const MAX_D = Math.sqrt(CX * CX + CY * CY) * 0.90
+    return points.map(p => {
+      const dx = p.cx - CX, dy = p.cy - CY
+      const d = Math.sqrt(dx * dx + dy * dy)
+      if (d < 10) return p
+      const ring = Math.round((d / MAX_D) * NUM_RINGS)
+      const targetR = (ring / NUM_RINGS) * MAX_D
+      const scale = targetR / d
+      return { ...p, cx: CX + dx * scale, cy: CY + dy * scale }
+    })
+  }
+
+  if (regime === 'banded') {
+    const NUM_BANDS = 4
+    const PULL = 0.72  // qué fracción se mueve hacia el centro de banda
+    const bandH = H / NUM_BANDS
+    return points.map(p => {
+      const band = Math.min(Math.floor(p.cy / bandH), NUM_BANDS - 1)
+      const bandCenter = (band + 0.5) * bandH
+      return { ...p, cy: p.cy * (1 - PULL) + bandCenter * PULL }
+    })
+  }
+
+  if (regime === 'clustered') {
+    const POLES = [
+      { x: CX - W * 0.30, y: CY - H * 0.28 },
+      { x: CX + W * 0.30, y: CY - H * 0.28 },
+      { x: CX - W * 0.28, y: CY + H * 0.28 },
+      { x: CX + W * 0.28, y: CY + H * 0.28 },
+    ]
+    const PULL = 0.64
+    return points.map(p => {
+      let nearest = POLES[0], nearD = Infinity
+      for (const c of POLES) {
+        const d = Math.sqrt((p.cx - c.x) ** 2 + (p.cy - c.y) ** 2)
+        if (d < nearD) { nearD = d; nearest = c }
+      }
+      return {
+        ...p,
+        cx: p.cx + (nearest.x - p.cx) * PULL,
+        cy: p.cy + (nearest.y - p.cy) * PULL,
+      }
+    })
+  }
+
+  return points
+}
+
+function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axial') {
   const v = variacion / 100
 
   if (forma === 'Retícula') {
@@ -351,16 +472,17 @@ function buildPoints(forma, densidad, variacion) {
         const wx = Math.sin((r / rows) * Math.PI * 2 + v * Math.PI) * wAmp
         const wy = Math.sin((c / cols) * Math.PI * 2 + v * Math.PI * 1.3) * wAmp
         const dist = cdist(bx, by)
-        const zone = dist < 0.2 ? 0 : dist < 0.5 ? 1 : 2
+        const wd = warpDist(dist, centerBias)
+        const zone = wd < 0.2 ? 0 : wd < 0.5 ? 1 : 2
         pts.push({
           cx: bx + wx, cy: by + wy,
-          size: Math.min(cw, ch) * (0.44 + (1 - dist) * 0.08),
+          size: Math.min(cw, ch) * (0.22 + (1 - wd) * 0.38),
           rotation: Math.sin(i * 3.1) * variacion * 0.12,
-          dist, zone, index: i,
+          dist: wd, zone, index: i,
         })
       }
     }
-    return pts
+    return warpByRegime(pts, regime)
   }
 
   if (forma === 'Radial') {
@@ -376,10 +498,11 @@ function buildPoints(forma, densidad, variacion) {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + off
         const cx = CX + Math.cos(a) * rx, cy = CY + Math.sin(a) * ry
-        pts.push({ cx, cy, size: 7 + (ring / rings) * 6, dist: cdist(cx, cy), index: idx++ })
+        const dist = cdist(cx, cy)
+        pts.push({ cx, cy, size: 7 + (ring / rings) * 6, dist: warpDist(dist, centerBias), index: idx++ })
       }
     }
-    return pts
+    return warpByRegime(pts, regime)
   }
 
   if (forma === 'Orgánico') {
@@ -394,15 +517,16 @@ function buildPoints(forma, densidad, variacion) {
         const hx = (r % 2) * cw * 0.5
         const bx = cw * (c + 0.5) + hx, by = ch * (r + 0.5)
         const dist = cdist(bx, by)
-        const j = jAmp * (0.35 + dist * 0.65)
+        const wd = warpDist(dist, centerBias)
+        const j = jAmp * (0.35 + wd * 0.65)
         pts.push({
           cx: bx + Math.sin(i * 1.9) * j, cy: by + Math.cos(i * 2.3) * j,
-          size: Math.min(cw, ch) * (0.38 + (1 - dist) * 0.20),
-          dist, index: i,
+          size: Math.min(cw, ch) * (0.38 + (1 - wd) * 0.20),
+          dist: wd, index: i,
         })
       }
     }
-    return pts
+    return warpByRegime(pts, regime)
   }
 
   if (forma === 'Espiral') {
@@ -416,26 +540,53 @@ function buildPoints(forma, densidad, variacion) {
       const cx = CX + Math.cos(theta) * r, cy = CY + Math.sin(theta) * r
       if (cx < 5 || cx > W - 5 || cy < 5 || cy > H - 5) continue
       const dist = cdist(cx, cy)
-      pts.push({ cx, cy, angle: theta, size: 3.5 + (1 - dist) * 9, dist, index: i })
+      pts.push({ cx, cy, angle: theta, size: 3.5 + (1 - warpDist(dist, centerBias)) * 9, dist: warpDist(dist, centerBias), index: i })
     }
-    return pts
+    return warpByRegime(pts, regime)
   }
 
   return []
 }
 
 // ─── Unified renderer ─────────────────────────────────────────────────────────
-function RenderForma({ forma, points, pal, variacion, densidad, mouse }) {
+function RenderForma({ forma, points, pal, variacion, densidad, mouse, connectionStyle, moduleFamily = 'rect' }) {
   if (forma === 'Radial')
     return <RadialSystem pal={pal} densidad={densidad} variacion={variacion} mouse={mouse} />
   if (forma === 'Orgánico')
-    return <OrganicSystem points={points} pal={pal} variacion={variacion} mouse={mouse} />
+    return <OrganicSystem points={points} pal={pal} variacion={variacion} mouse={mouse} connectionStyle={connectionStyle} />
   if (forma === 'Espiral')
-    return <EspiralSystem points={points} pal={pal} mouse={mouse} />
+    return <EspiralSystem points={points} pal={pal} mouse={mouse} connectionStyle={connectionStyle} />
+  const Modulo = moduleFamily === 'circle' ? MCircle : MReticula
+  const reticulaConnections = useMemo(() => {
+    if (connectionStyle === 'linear') return []
+    const conns = []
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const p = points[i], q = points[j]
+        const d = Math.sqrt((q.cx - p.cx) ** 2 + (q.cy - p.cy) ** 2)
+        if (d < (p.size + q.size) * 1.8)
+          conns.push({ i, j, d, avgDist: (p.dist + q.dist) / 2 })
+      }
+    }
+    return conns
+  }, [points, connectionStyle])
+
   return (
     <>
+      {connectionStyle !== 'none' && reticulaConnections.map(({ i, j, avgDist }) => {
+        const p = points[i], q = points[j]
+        const opacity = Math.max(0.04, 0.28 - avgDist * 0.36)
+        if (connectionStyle === 'curved') {
+          const mx = (p.cx + q.cx) / 2 + (q.cy - p.cy) * 0.22
+          const my = (p.cy + q.cy) / 2 - (q.cx - p.cx) * 0.22
+          return <path key={`rc-${i}-${j}`} fill="none"
+            d={`M ${p.cx} ${p.cy} Q ${mx} ${my} ${q.cx} ${q.cy}`}
+            stroke={pal.mid} strokeWidth="0.35" strokeOpacity={opacity} />
+        }
+        return null
+      })}
       {points.map(p => (
-        <MReticula key={p.index}
+        <Modulo key={p.index}
           cx={p.cx} cy={p.cy} size={p.size}
           color={pal.dot} bright={pal.bright} dim={pal.dim}
           rotation={p.rotation ?? 0} zone={p.zone ?? 2} mouse={mouse} />
@@ -445,7 +596,7 @@ function RenderForma({ forma, points, pal, variacion, densidad, mouse }) {
 }
 
 // ─── Visual engine ────────────────────────────────────────────────────────────
-function GridPreview({ forma, densidad, variacion, paleta, svgRef }) {
+function GridPreview({ forma, densidad, variacion, paleta, svgRef, centerBias = 1.0, connectionStyle = 'linear', moduleFamily = 'rect', compositionRegime = 'axial' }) {
   const pal = PALETAS[paleta]
 
   // Morph transition
@@ -477,12 +628,12 @@ function GridPreview({ forma, densidad, variacion, paleta, svgRef }) {
   const handleMouseLeave = useCallback(() => setMousePos(null), [])
 
   const activePoints = useMemo(
-    () => buildPoints(forma, densidad, variacion),
-    [forma, densidad, variacion]
+    () => buildPoints(forma, densidad, variacion, centerBias, compositionRegime),
+    [forma, densidad, variacion, centerBias, compositionRegime]
   )
   const prevPoints = useMemo(
-    () => prevForma ? buildPoints(prevForma, densidad, variacion) : [],
-    [prevForma, densidad, variacion]
+    () => prevForma ? buildPoints(prevForma, densidad, variacion, centerBias, compositionRegime) : [],
+    [prevForma, densidad, variacion, centerBias, compositionRegime]
   )
 
   const morphOrigin = `${CX}px ${CY}px`
@@ -523,12 +674,12 @@ function GridPreview({ forma, densidad, variacion, paleta, svgRef }) {
         {prevForma && (
           <g key={`mp-${prevForma}`} style={{ animation: 'morphOut 860ms ease forwards', transformOrigin: morphOrigin }}>
             <RenderForma forma={prevForma} points={prevPoints} pal={pal}
-              variacion={variacion} densidad={densidad} mouse={null} />
+              variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} />
           </g>
         )}
         <g key={`ma-${forma}`} style={{ animation: 'morphIn 860ms ease forwards', transformOrigin: morphOrigin }}>
           <RenderForma forma={forma} points={activePoints} pal={pal}
-            variacion={variacion} densidad={densidad} mouse={mousePos} />
+            variacion={variacion} densidad={densidad} mouse={mousePos} connectionStyle={connectionStyle} moduleFamily={moduleFamily} />
         </g>
 
       </g>
@@ -577,11 +728,29 @@ function HomeView({ onEnter }) {
   )
 }
 
-function LabView({ onBack, onCorpus }) {
+function LabView({ onBack, onCorpus, translation, onTranslationApplied }) {
   const [forma, setForma] = useState('Retícula')
   const [densidad, setDensidad] = useState(5)
   const [variacion, setVariacion] = useState(30)
   const [paleta, setPaleta] = useState('tierra')
+  const [centerBias, setCenterBias] = useState(1.0)
+  const [connectionStyle, setConnectionStyle] = useState('linear')
+  const [moduleFamily, setModuleFamily] = useState('rect')
+  const [compositionRegime, setCompositionRegime] = useState('axial')
+
+  useEffect(() => {
+    if (!translation) return
+    if (FORMAS.includes(translation.modo_lab_sugerido)) setForma(translation.modo_lab_sugerido)
+    const pKey = translation.paleta_sugerida?.toLowerCase()
+    if (pKey && PALETAS[pKey]) setPaleta(pKey)
+    if (typeof translation.densidad_sugerida === 'number') setDensidad(translation.densidad_sugerida)
+    if (typeof translation.variacion_sugerida === 'number') setVariacion(translation.variacion_sugerida)
+    if (typeof translation.center_bias === 'number') setCenterBias(translation.center_bias)
+    if (['linear', 'curved', 'none'].includes(translation.connection_style)) setConnectionStyle(translation.connection_style)
+    if (['rect', 'circle'].includes(translation.module_family)) setModuleFamily(translation.module_family)
+    if (['axial', 'radial', 'banded', 'clustered'].includes(translation.composition_regime)) setCompositionRegime(translation.composition_regime)
+    onTranslationApplied()
+  }, [translation])
 
   const pal = PALETAS[paleta]
   const svgRef = useRef(null)
@@ -694,7 +863,7 @@ function LabView({ onBack, onCorpus }) {
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="canvas-area w-full max-w-2xl aspect-[10/7] overflow-hidden"
             style={{ border: `1px solid ${pal.mid}35` }}>
-            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} svgRef={svgRef} />
+            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} svgRef={svgRef} centerBias={centerBias} connectionStyle={connectionStyle} moduleFamily={moduleFamily} compositionRegime={compositionRegime} />
           </div>
         </div>
 
@@ -812,10 +981,16 @@ function LabView({ onBack, onCorpus }) {
 export default function App() {
   const [view, setView] = useState('home')
   const [visible, setVisible] = useState(true)
+  const [pendingTranslation, setPendingTranslation] = useState(null)
 
   const navigate = (target) => {
     setVisible(false)
     setTimeout(() => { setView(target); setVisible(true) }, 200)
+  }
+
+  const handleApplyTranslation = (t) => {
+    setPendingTranslation(t)
+    navigate('lab')
   }
 
   return (
@@ -827,8 +1002,13 @@ export default function App() {
       {view === 'home'
         ? <HomeView onEnter={() => navigate('lab')} />
         : view === 'corpus'
-        ? <CorpusBrowser onBack={() => navigate('lab')} />
-        : <LabView onBack={() => navigate('home')} onCorpus={() => navigate('corpus')} />
+        ? <CorpusBrowser onBack={() => navigate('lab')} onApply={handleApplyTranslation} />
+        : <LabView
+            onBack={() => navigate('home')}
+            onCorpus={() => navigate('corpus')}
+            translation={pendingTranslation}
+            onTranslationApplied={() => setPendingTranslation(null)}
+          />
       }
     </div>
   )
