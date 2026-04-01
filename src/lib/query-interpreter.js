@@ -416,6 +416,26 @@ function derivePesoVisual(bias) {
   return 'central'
 }
 
+// ─── findCandidates ───────────────────────────────────────────────────────────
+// Devuelve las N entradas del corpus más cercanas a un texto libre.
+// A diferencia de retrieveFromCorpus, NO aplica forzado de fallback por ancla:
+// sirve para cualquier perfil (externo, sintético o de dev) que quiera candidatas.
+
+export function findCandidates(rawText, n = 3) {
+  const rawTokens = cleanTokens(tokenize(rawText))
+  if (rawTokens.length === 0) return []
+  const synTokens = expandQueryTokens(rawTokens)
+
+  return entries
+    .map(e => {
+      const { score, matchedTerms } = scoreEntry(e, rawTokens, synTokens)
+      return { entryId: e.id, tipologia: e.tipologia, score, anchorScore: null, matchedTerms }
+    })
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+}
+
 // ─── Punto de entrada principal ───────────────────────────────────────────────
 export function interpretQuery(rawText) {
   const t = norm(rawText)

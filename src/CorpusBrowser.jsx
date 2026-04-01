@@ -3,7 +3,7 @@ import entries from '../corpus/entries.json'
 import { searchCorpus } from './lib/corpus-search.js'
 import { translateEntry, profileToLabParams, buildHybridProfile } from './lib/corpus-translate.js'
 import { DEV_PROFILES } from './lib/dev-profiles.js'
-import { interpretQuery } from './lib/query-interpreter.js'
+import { interpretQuery, findCandidates } from './lib/query-interpreter.js'
 
 const PALETTE_DOTS = {
   Tierra   : '#c87840',
@@ -247,6 +247,19 @@ function QueryResultDetail({ profile, onApply }) {
 
   const [synthesis, setSynthesis] = useState(new Set())
 
+  // Candidatas universales: usa las del corpus-retrieval si existen,
+  // o calcula las más cercanas a partir del texto formal del perfil.
+  const candidates = useMemo(() => {
+    if (retrieval?.candidates?.length > 0) return retrieval.candidates
+    const queryText = [
+      profile.formalTraits?.composicion ?? '',
+      profile.formalTraits?.logicaFormal ?? '',
+      (profile.formalTraits?.formasDominantes ?? []).join(' '),
+      profile.metadata?.label ?? '',
+    ].join(' ').trim()
+    return findCandidates(queryText, 3)
+  }, [profile.id])   // eslint-disable-line react-hooks/exhaustive-deps
+
   function toggleSynthesis(entryId) {
     setSynthesis(prev => {
       const next = new Set(prev)
@@ -335,86 +348,109 @@ function QueryResultDetail({ profile, onApply }) {
             </>
           )}
 
-          {retrieval.method === 'corpus-retrieval' ? (
-            <div className="mt-1">
-              {(retrieval.candidates ?? [{ entryId: retrieval.entryId, tipologia: retrieval.tipologia, score: retrieval.score, matchedTerms: retrieval.matchedTerms }]).map((c, i) => {
-                const isMain      = i === 0
-                const isSel       = synthesis.has(c.entryId)
-                const corpusEntry = entries.find(e => e.id === c.entryId)
-                const directTerms = (c.matchedTerms ?? []).filter(t => !t.startsWith('≈'))
-                return (
-                  <div key={c.entryId}
-                    className="flex items-start gap-3 py-2 cursor-pointer"
-                    style={{
-                      borderBottom: '1px solid #0a0a0a',
-                      opacity     : isSel ? 1 : (isMain ? 1 : 0.55),
-                      borderLeft  : isSel ? '2px solid #4a4a6a' : '2px solid transparent',
-                      paddingLeft : isSel ? '4px' : '6px',
-                    }}
-                    onClick={() => toggleSynthesis(c.entryId)}>
+          {retrieval.method !== 'corpus-retrieval' && (
+            <Row label="razón" value={retrieval.reason ?? 'sin match en corpus'} />
+          )}
+        </div>
+      )}
 
-                    {/* Toggle síntesis */}
-                    <span className="text-[8px] w-3 flex-shrink-0 pt-0.5 select-none"
-                      style={{ color: isSel ? '#6a6a9a' : (isMain ? '#4a6a4a' : '#2a2a2a') }}>
-                      {isSel ? '●' : '○'}
+      {/* ─── Candidatas (siempre disponibles) ──────────────────────────────── */}
+      {candidates.length > 0 && (
+        <div className="px-8 pt-4 pb-2" style={{ borderBottom: '1px solid #0f0f0f' }}>
+          <div className="flex items-baseline justify-between mb-3">
+            <p className="text-[9px] tracking-[0.18em] uppercase" style={{ color: '#3a3a3a' }}>
+              Candidatas del corpus
+            </p>
+            <span className="text-[8px]" style={{ color: '#252525' }}>
+              {retrieval?.method === 'corpus-retrieval' ? 'por query' : 'por afinidad'}
+            </span>
+          </div>
+
+          {candidates.map((c, i) => {
+            const isMain      = i === 0 && retrieval?.method === 'corpus-retrieval'
+            const isSel       = synthesis.has(c.entryId)
+            const corpusEntry = entries.find(e => e.id === c.entryId)
+            const directTerms = (c.matchedTerms ?? []).filter(t => !t.startsWith('≈'))
+            return (
+              <div key={c.entryId}
+                className="flex items-center gap-3 py-2 cursor-pointer"
+                style={{
+                  borderBottom: '1px solid #0a0a0a',
+                  opacity    : isSel ? 1 : (isMain ? 1 : 0.55),
+                  borderLeft : isSel ? '2px solid #4a4a6a' : '2px solid transparent',
+                  paddingLeft: isSel ? '2px' : '4px',
+                }}
+                onClick={() => toggleSynthesis(c.entryId)}>
+
+                {/* Toggle */}
+                <span className="text-[8px] w-3 flex-shrink-0 select-none"
+                  style={{ color: isSel ? '#6a6a9a' : (isMain ? '#4a6a4a' : '#2a2a2a') }}>
+                  {isSel ? '●' : '○'}
+                </span>
+
+                {/* Thumbnail */}
+                {corpusEntry?.image_path && (
+                  <img
+                    src={`/${corpusEntry.image_path}`}
+                    alt={c.entryId}
+                    className="w-9 h-9 object-cover flex-shrink-0"
+                    style={{ background: '#111' }}
+                    onError={ev => { ev.currentTarget.style.display = 'none' }}
+                  />
+                )}
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-baseline gap-2 mb-0.5">
+                    <span className="text-[10px] font-mono" style={{ color: isMain ? '#888' : '#555' }}>
+                      {c.entryId}
                     </span>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-baseline gap-2 mb-0.5">
-                        <span className="text-[10px] font-mono" style={{ color: isMain ? '#888' : '#555' }}>
-                          {c.entryId}
-                        </span>
-                        <span className="text-[8px]" style={{ color: '#2e2e2e' }}>
-                          {c.score}pts{c.anchorScore > 0 ? ` · ac:${c.anchorScore}` : ''}
-                        </span>
-                        {isMain && (
-                          <span className="text-[7px] tracking-widest uppercase" style={{ color: '#4a6a4a' }}>principal</span>
-                        )}
-                      </div>
-                      <p className="text-[9px] truncate mb-0.5" style={{ color: '#444' }}>{c.tipologia}</p>
-                      {directTerms.length > 0 && (
-                        <p className="text-[8px] truncate" style={{ color: '#2a2a2a' }}>
-                          {directTerms.slice(0, 5).join(' · ')}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Botón abrir directo */}
-                    {corpusEntry && (
-                      <button
-                        onClick={ev => { ev.stopPropagation(); onApply(translateEntry(corpusEntry)) }}
-                        className="text-[9px] flex-shrink-0 px-2 py-1 self-center transition-colors duration-100"
-                        style={{ border: '1px solid #1e1e1e', color: '#333', background: 'transparent' }}
-                        onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#3a3a3a'; ev.currentTarget.style.color = '#888' }}
-                        onMouseLeave={ev => { ev.currentTarget.style.borderColor = '#1e1e1e'; ev.currentTarget.style.color = '#333' }}>
-                        →
-                      </button>
+                    <span className="text-[8px]" style={{ color: '#2e2e2e' }}>
+                      {c.score}pts{c.anchorScore > 0 ? ` · ac:${c.anchorScore}` : ''}
+                    </span>
+                    {isMain && (
+                      <span className="text-[7px] tracking-widest uppercase" style={{ color: '#4a6a4a' }}>principal</span>
                     )}
                   </div>
-                )
-              })}
-
-              {/* Síntesis — aparece cuando hay exactamente 2 seleccionadas */}
-              {synthesis.size === 2 && (
-                <div className="flex items-center justify-between pt-2 mt-1"
-                  style={{ borderTop: '1px solid #1a1a1a' }}>
-                  <span className="text-[8px] font-mono" style={{ color: '#4a4a6a' }}>
-                    {[...synthesis].join(' × ')}
-                  </span>
-                  <button
-                    onClick={handleSynthesize}
-                    className="text-[8px] px-3 py-1 transition-colors duration-100"
-                    style={{ border: '1px solid #3a3a5a', color: '#6a6a9a', background: 'transparent' }}
-                    onMouseEnter={ev => { ev.currentTarget.style.color = '#9a9aca'; ev.currentTarget.style.borderColor = '#5a5a8a' }}
-                    onMouseLeave={ev => { ev.currentTarget.style.color = '#6a6a9a'; ev.currentTarget.style.borderColor = '#3a3a5a' }}>
-                    síntesis →
-                  </button>
+                  <p className="text-[9px] truncate mb-0.5" style={{ color: '#444' }}>{c.tipologia}</p>
+                  {directTerms.length > 0 && (
+                    <p className="text-[8px] truncate" style={{ color: '#2a2a2a' }}>
+                      {directTerms.slice(0, 4).join(' · ')}
+                    </p>
+                  )}
                 </div>
-              )}
+
+                {/* Abrir directo */}
+                {corpusEntry && (
+                  <button
+                    onClick={ev => { ev.stopPropagation(); onApply(translateEntry(corpusEntry)) }}
+                    className="text-[9px] flex-shrink-0 px-2 py-1 transition-colors duration-100"
+                    style={{ border: '1px solid #1e1e1e', color: '#333', background: 'transparent' }}
+                    onMouseEnter={ev => { ev.currentTarget.style.borderColor = '#3a3a3a'; ev.currentTarget.style.color = '#888' }}
+                    onMouseLeave={ev => { ev.currentTarget.style.borderColor = '#1e1e1e'; ev.currentTarget.style.color = '#333' }}>
+                    →
+                  </button>
+                )}
+              </div>
+            )
+          })}
+
+          {/* Síntesis */}
+          {synthesis.size === 2 && (
+            <div className="flex items-center justify-between pt-2 mt-1"
+              style={{ borderTop: '1px solid #1a1a1a' }}>
+              <span className="text-[8px] font-mono" style={{ color: '#4a4a6a' }}>
+                {[...synthesis].join(' × ')}
+              </span>
+              <button
+                onClick={handleSynthesize}
+                className="text-[8px] px-3 py-1 transition-colors duration-100"
+                style={{ border: '1px solid #3a3a5a', color: '#6a6a9a', background: 'transparent' }}
+                onMouseEnter={ev => { ev.currentTarget.style.color = '#9a9aca'; ev.currentTarget.style.borderColor = '#5a5a8a' }}
+                onMouseLeave={ev => { ev.currentTarget.style.color = '#6a6a9a'; ev.currentTarget.style.borderColor = '#3a3a5a' }}>
+                síntesis →
+              </button>
             </div>
-          ) : (
-            <Row label="razón" value={retrieval.reason ?? 'sin match en corpus'} />
           )}
         </div>
       )}
@@ -643,7 +679,7 @@ export default function CorpusBrowser({ onBack, onApply }) {
           {selected
             ? <EntryDetail entry={selected} onApply={onApply} />
             : queryResult
-            ? <QueryResultDetail profile={queryResult} onApply={onApply} />
+            ? <QueryResultDetail key={queryResult.id} profile={queryResult} onApply={onApply} />
             : (
               <div className="flex items-center justify-center h-full">
                 <p className="text-[10px]" style={{ color: '#222' }}>
