@@ -240,6 +240,7 @@ export function buildExternalProfile(labSuggestion, opts = {}) {
       label               : opts.label               ?? null,
       queryInterpretation : opts.queryInterpretation ?? null,
       retrieval           : opts.retrieval           ?? null,   // origen corpus o fallback
+      synthesisTrace      : opts.synthesisTrace      ?? null,   // trazabilidad de síntesis híbrida
       readyForFutureAI    : true,
     },
   }
@@ -317,6 +318,24 @@ export function buildHybridProfile(entryA, entryB) {
     retrieval: {
       method : 'hybrid-synthesis',
       sources: [entryA.id, entryB.id],
+    },
+    synthesisTrace: {
+      entryA : entryA.id,
+      entryB : entryB.id,
+      // Parámetros que provienen de entryA por prioridad (sin promedio)
+      byPriority: {
+        modo_lab_sugerido  : { value: a.modo_lab_sugerido,  from: entryA.id },
+        paleta_sugerida    : { value: a.paleta_sugerida,    from: entryA.id },
+        composition_regime : { value: a.composition_regime, from: entryA.id },
+        connection_style   : { value: a.connection_style,   from: entryA.id },
+        module_family      : { value: a.module_family,      from: entryA.id },
+      },
+      // Parámetros resueltos por promedio aritmético entre A y B
+      averaged: {
+        densidad_sugerida  : { result: labSuggestion.densidad_sugerida,  a: a.densidad_sugerida,  b: b.densidad_sugerida  },
+        variacion_sugerida : { result: labSuggestion.variacion_sugerida, a: a.variacion_sugerida, b: b.variacion_sugerida },
+        center_bias        : { result: labSuggestion.center_bias,        a: a.center_bias,        b: b.center_bias        },
+      },
     },
   })
 }

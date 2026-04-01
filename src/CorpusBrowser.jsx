@@ -240,7 +240,19 @@ function EntryDetail({ entry: e, onApply }) {
 // Simula lo que devolvería una futura capa IA/RAG antes de activar el lab.
 // Se renderiza en el panel de detalle derecho, igual que EntryDetail.
 
-function QueryResultDetail({ profile, onApply }) {
+// Etiquetas legibles para los parámetros del laboratorio
+const PARAM_LABEL = {
+  modo_lab_sugerido  : 'modo',
+  paleta_sugerida    : 'paleta',
+  composition_regime : 'régimen',
+  connection_style   : 'conexiones',
+  module_family      : 'módulos',
+  densidad_sugerida  : 'densidad',
+  variacion_sugerida : 'variación',
+  center_bias        : 'center bias',
+}
+
+function QueryResultDetail({ profile, onApply, onQueryResult }) {
   const s         = profile.labSuggestion
   const qi        = profile.metadata.queryInterpretation ?? {}
   const retrieval = profile.metadata.retrieval ?? null
@@ -273,7 +285,7 @@ function QueryResultDetail({ profile, onApply }) {
     const [idA, idB] = [...synthesis]
     const eA = entries.find(e => e.id === idA)
     const eB = entries.find(e => e.id === idB)
-    if (eA && eB) onApply(profileToLabParams(buildHybridProfile(eA, eB)))
+    if (eA && eB) onQueryResult(buildHybridProfile(eA, eB))
   }
 
   // Etiqueta de fuente: visible solo cuando el valor viene de fallback, no de keyword
@@ -310,8 +322,44 @@ function QueryResultDetail({ profile, onApply }) {
         </p>
       </div>
 
+      {/* ─── Traza de síntesis (solo perfil híbrido) ──────────────────────── */}
+      {profile.metadata.synthesisTrace && (() => {
+        const tr = profile.metadata.synthesisTrace
+        return (
+          <div className="px-8 pt-5 pb-3" style={{ borderBottom: '1px solid #0f0f0f' }}>
+            <p className="text-[9px] tracking-[0.18em] uppercase mb-3" style={{ color: '#3a3a3a' }}>
+              Traza de síntesis
+            </p>
+
+            {/* Fuentes */}
+            <div className="flex items-baseline gap-3 py-1.5 mb-1" style={{ borderBottom: '1px solid #0a0a0a' }}>
+              <span className="text-[9px] w-28 flex-shrink-0 tracking-[0.08em]" style={{ color: '#333' }}>fuentes</span>
+              <span className="text-[10px] font-mono" style={{ color: '#7a7a9a' }}>{tr.entryA}</span>
+              <span className="text-[9px]" style={{ color: '#333' }}>×</span>
+              <span className="text-[10px] font-mono" style={{ color: '#6a6a8a' }}>{tr.entryB}</span>
+            </div>
+
+            {/* Parámetros por prioridad */}
+            <p className="text-[8px] tracking-[0.14em] uppercase mt-3 mb-1" style={{ color: '#2a4a2a' }}>
+              prioridad — de {tr.entryA}
+            </p>
+            {Object.entries(tr.byPriority).map(([key, { value }]) => (
+              <Row key={key} label={PARAM_LABEL[key] ?? key} value={value} />
+            ))}
+
+            {/* Parámetros promediados */}
+            <p className="text-[8px] tracking-[0.14em] uppercase mt-3 mb-1" style={{ color: '#2a2a4a' }}>
+              promedio — {tr.entryA} + {tr.entryB}
+            </p>
+            {Object.entries(tr.averaged).map(([key, { result, a, b }]) => (
+              <Row key={key} label={PARAM_LABEL[key] ?? key} value={`${result}  ←  ${a} + ${b}`} />
+            ))}
+          </div>
+        )
+      })()}
+
       {/* Recuperación del corpus */}
-      {retrieval && (
+      {retrieval && retrieval.method !== 'hybrid-synthesis' && (
         <div className="px-8 pt-5 pb-2" style={{ borderBottom: '1px solid #0f0f0f' }}>
           <div className="flex items-baseline justify-between mb-3">
             <p className="text-[9px] tracking-[0.18em] uppercase" style={{ color: '#3a3a3a' }}>
@@ -679,7 +727,7 @@ export default function CorpusBrowser({ onBack, onApply }) {
           {selected
             ? <EntryDetail entry={selected} onApply={onApply} />
             : queryResult
-            ? <QueryResultDetail key={queryResult.id} profile={queryResult} onApply={onApply} />
+            ? <QueryResultDetail key={queryResult.id} profile={queryResult} onApply={onApply} onQueryResult={handleQueryResult} />
             : (
               <div className="flex items-center justify-center h-full">
                 <p className="text-[10px]" style={{ color: '#222' }}>
