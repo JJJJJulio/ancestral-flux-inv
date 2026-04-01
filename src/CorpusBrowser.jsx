@@ -241,8 +241,9 @@ function EntryDetail({ entry: e, onApply }) {
 // Se renderiza en el panel de detalle derecho, igual que EntryDetail.
 
 function QueryResultDetail({ profile, onApply }) {
-  const s  = profile.labSuggestion
-  const qi = profile.metadata.queryInterpretation ?? {}
+  const s         = profile.labSuggestion
+  const qi        = profile.metadata.queryInterpretation ?? {}
+  const retrieval = profile.metadata.retrieval ?? null
 
   // Etiqueta de fuente: visible solo cuando el valor viene de fallback, no de keyword
   function SrcTag({ src }) {
@@ -298,6 +299,9 @@ function QueryResultDetail({ profile, onApply }) {
               <Row label="tipología" value={retrieval.tipologia} />
               <Row label="score"     value={`${retrieval.score} / umbral ${retrieval.threshold}`} />
               <Row label="campos"    value={retrieval.matchedFields.join(', ')} />
+              {retrieval.matchedTerms?.length > 0 && (
+                <Row label="términos" value={retrieval.matchedTerms.join(' · ')} />
+              )}
             </>
           ) : (
             <Row label="razón" value="sin match en corpus — perfil construido desde keywords" />
@@ -411,7 +415,7 @@ function DevPanel({ onQueryResult, onApply }) {
       {DEV_PROFILES.map(profile => (
         <button
           key={profile.id}
-          onClick={() => onApply(profileToLabParams(profile))}
+          onClick={() => onQueryResult(profile)}
           className="w-full flex items-start gap-3 px-4 py-3 text-left border-b transition-colors duration-100"
           style={{ borderColor: '#111', background: 'transparent' }}
           onMouseEnter={ev => { ev.currentTarget.style.background = '#ffffff04' }}

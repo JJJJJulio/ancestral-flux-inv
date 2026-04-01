@@ -1,16 +1,19 @@
 // ─── Intérprete local de consultas ───────────────────────────────────────────
 // Capa de simulación del futuro flujo IA -> perfil -> laboratorio.
 //
-// FLUJO ACTUAL (dos etapas):
-//   1. retrieveFromCorpus(query)  — intenta recuperar la entrada más cercana
-//      del corpus usando scoring local sobre campos reales.
-//      Si hay match (score >= THRESHOLD) → buildDerivedProfile(entry)
+// FLUJO (dos etapas):
+//   1. retrieveFromCorpus(query)  — scoring semántico sobre corpus real.
+//      Si score >= THRESHOLD → buildDerivedProfile(entrada real)
+//   2. Fallback sintético — si no hay match útil, construye perfil desde keywords.
 //
-//   2. Fallback sintético         — si no hay match útil, construye un
-//      externalProfile desde keywords y reglas locales.
-//
-// FUTURO: la etapa 1 se reemplaza con RAG real (embeddings + Claude API).
-// La firma de salida NO cambia: siempre devuelve un profile con labSuggestion.
+// MEJORAS DE RETRIEVAL (v2):
+//   - Filtro de stopwords: tokens comunes del español se excluyen del scoring
+//   - Expansión semántica: tokens de consulta informal se mapean a vocabulario
+//     del corpus. Los tokens expandidos puntúan al 0.5× del peso del campo.
+//   - Pesos ajustados: logica_formal y composicion dominan; se añaden
+//     densidad_visual y notas_traduccion; se rebajan campos superficiales.
+//   - Tiebreaking por coherencia primaria (logica_formal + composicion + tags).
+//   - matchedTerms: los tokens exactos que produjeron el match, para trazabilidad.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { buildExternalProfile, buildDerivedProfile } from './corpus-translate.js'
@@ -22,56 +25,179 @@ function norm(s) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
-// ─── Recuperación local del corpus ───────────────────────────────────────────
-// Pesos ajustados para recuperación semántica (distintos a los del browser).
-// logica_formal y composicion tienen más peso aquí porque la consulta suele
-// expresar intención formal, no nombres de piezas.
+// ─── Stopwords ────────────────────────────────────────────────────────────────
+// Palabras vacías del español que no aportan señal al retrieval.
+// Se filtran SOLO en el intérprete (no en corpus-search, que tiene otro uso).
+const STOPWORDS = new Set([
+  'con', 'los', 'las', 'del', 'que', 'por', 'una', 'uno', 'sus', 'les',
+  'sin', 'mas', 'son', 'fue', 'hay', 'eso', 'ese', 'esa', 'muy', 'pero',
+  'para', 'como', 'este', 'esta', 'esto', 'cual', 'cuando', 'donde',
+  'entre', 'desde', 'hasta', 'sobre', 'bajo', 'ante',
+])
+
+function cleanTokens(tokens) {
+  return tokens.filter(t => !STOPWORDS.has(t))
+}
+
+// ─── Expansión semántica ──────────────────────────────────────────────────────
+// Mapa de equivalencias: token de consulta informal → vocabulario del corpus.
+// Claves y valores: sin acento, minúscula (como produce tokenize).
+// Regla de match: token.startsWith(key) || key.startsWith(token) para stems.
+// Peso de tokens expandidos: 0.5× el peso del campo (distinción directa/sinónimo).
+
+const SYNONYM_EXPANSIONS = {
+  // Radial / orbital / circular
+  'orbital'    : ['radial', 'anillo', 'circular', 'disco'],
+  'radial'     : ['orbital', 'anillo', 'circular', 'disco'],
+  'circular'   : ['anillo', 'disco', 'radial', 'orbital'],
+  'anillo'     : ['circular', 'disco', 'radial', 'orbital'],
+
+  // Periférico / expansivo
+  'periferic'  : ['expansion', 'borde', 'apendice', 'adicion'],
+  'expansiv'   : ['expansion', 'periferic', 'borde', 'lateral'],
+
+  // Axial / frontal / vertical
+  'axial'      : ['frontal', 'frontalidad', 'vertical', 'jerarqui'],
+  'frontal'    : ['axial', 'frontalidad'],
+  'vertical'   : ['axial', 'jerarqui', 'superior'],
+
+  // Lateral / asimétrico / disperso
+  'lateral'    : ['lateralizada', 'lateralidad', 'asimetric', 'diagonal'],
+  'dispers'    : ['asimetric', 'baja', 'organico', 'lateral'],
+  'asimetric'  : ['lateral', 'baja', 'diagonal'],
+  'diagonal'   : ['lateral', 'asimetric', 'organico'],
+
+  // Compacto / denso
+  'compact'    : ['concentrad', 'condensad', 'denso'],
+  'denso'      : ['alta', 'compacto', 'concentrad', 'densidad'],
+  'dens'       : ['alta', 'compacto', 'concentrad', 'densidad'],
+
+  // Jerarquía / cabeza / superior
+  'jerarqui'   : ['superior', 'vertical', 'cefalic', 'axial'],
+  'superior'   : ['jerarqui', 'cefalic', 'tocado'],
+  'cefalic'    : ['jerarqui', 'superior', 'tocado'],
+
+  // Orgánico / fluido / curvo
+  'organico'   : ['curv', 'diagonal', 'fluid', 'continuo'],
+  'organic'    : ['curv', 'diagonal', 'fluid'],
+  'fluid'      : ['organico', 'curv', 'diagonal'],
+
+  // Cluster / nodos / polos
+  'cluster'    : ['organico', 'dispers', 'lateral'],
+  'nodo'       : ['nucleo', 'cluster', 'organico'],
+
+  // Modular / repetido
+  'modular'    : ['modulo', 'repetid'],
+  'modulo'     : ['modular', 'repetid'],
+
+  // Paletas informales
+  'oscuro'     : ['obsidiana'],
+  'oscur'      : ['obsidiana'],
+  'claro'      : ['tierra', 'coral'],
+  'verde'      : ['jade'],
+  'rojo'       : ['coral'],
+}
+
+// Devuelve tokens de expansión que NO estaban ya en los tokens originales.
+function expandQueryTokens(originalTokens) {
+  const origSet  = new Set(originalTokens)
+  const synonyms = new Set()
+
+  for (const token of originalTokens) {
+    for (const [key, expansions] of Object.entries(SYNONYM_EXPANSIONS)) {
+      if (key.length >= 4 && (token.startsWith(key) || key.startsWith(token))) {
+        for (const exp of expansions) {
+          if (!origSet.has(exp)) synonyms.add(exp)
+        }
+      }
+    }
+  }
+  return [...synonyms]
+}
+
+// ─── Pesos de campos para retrieval ──────────────────────────────────────────
+// Distintos a los del browser (corpus-search.js), optimizados para intención
+// formal: logica_formal y composicion dominan; campos superficiales reducidos.
 
 const RETRIEVAL_WEIGHTS = {
-  logica_formal     : 4,
-  composicion       : 3,
-  tags              : 3,
-  texto_retrieval   : 2,
+  logica_formal     : 5,   // clasificador primario de estructura
+  composicion       : 4,   // descripción formal más rica
+  tags              : 3,   // vocabulario semántico denso
+  texto_retrieval   : 3,   // prosa de retrieval — más rica que descripcion
+  simetria          : 2,   // señal estructural directa
+  densidad_visual   : 2,   // mapea bien a "denso/disperso"
   formas_dominantes : 2,
+  descripcion       : 2,
   peso_visual       : 2,
-  modo_lab_sugerido : 2,
-  paleta_sugerida   : 2,
+  notas_traduccion  : 1,
   motivos           : 1,
-  simetria          : 1,
-  descripcion       : 1,
+  modo_lab_sugerido : 1,   // demasiado superficial para retrieval semántico
+  paleta_sugerida   : 1,
 }
 
 // Umbral mínimo para considerar un match útil del corpus.
-// Score < THRESHOLD → se usa el fallback sintético.
 const RETRIEVAL_THRESHOLD = 5
 
-function scoreEntry(entry, queryTokens) {
-  let total = 0
-  const matched = []
+// ─── Puntuación de entrada ────────────────────────────────────────────────────
+// origTokens: tokens directos de la consulta (tras stopwords)
+// synTokens:  tokens expandidos (valen 0.5× para distinguir directo/sinónimo)
+
+function scoreEntry(entry, origTokens, synTokens) {
+  let total      = 0
+  const matchedFields = []
+  const matchedTerms  = new Set()
+
   for (const [field, weight] of Object.entries(RETRIEVAL_WEIGHTS)) {
-    const fieldTokens = tokenize(fieldText(entry, field))
-    const hits = queryTokens.filter(qt =>
-      fieldTokens.some(t => t.includes(qt) || qt.includes(t))
-    )
-    if (hits.length > 0) {
-      total += hits.length * weight
-      matched.push(field)
+    const ft = tokenize(fieldText(entry, field))
+    if (ft.length === 0) continue
+
+    const origHits = origTokens.filter(qt => ft.some(t => t.includes(qt) || qt.includes(t)))
+    const synHits  = synTokens.filter( qt => ft.some(t => t.includes(qt) || qt.includes(t)))
+
+    const fieldScore = origHits.length * weight + synHits.length * weight * 0.5
+
+    if (fieldScore > 0) {
+      total += fieldScore
+      matchedFields.push(field)
+      origHits.forEach(t => matchedTerms.add(t))
+      synHits.forEach(t  => matchedTerms.add(`≈${t}`))
     }
   }
-  return { score: total, matchedFields: matched }
+
+  return { score: Math.round(total * 10) / 10, matchedFields, matchedTerms: [...matchedTerms] }
 }
 
+// ─── Score de coherencia primaria (para desempate) ───────────────────────────
+// Suma de puntos en los tres campos más relevantes estructuralmente.
+const PRIMARY_FIELDS = ['logica_formal', 'composicion', 'tags']
+
+function primaryCoherence(entry, origTokens, synTokens) {
+  let s = 0
+  for (const field of PRIMARY_FIELDS) {
+    const w  = RETRIEVAL_WEIGHTS[field]
+    const ft = tokenize(fieldText(entry, field))
+    const oh = origTokens.filter(qt => ft.some(t => t.includes(qt) || qt.includes(t)))
+    const sh = synTokens.filter( qt => ft.some(t => t.includes(qt) || qt.includes(t)))
+    s += oh.length * w + sh.length * w * 0.5
+  }
+  return s
+}
+
+// ─── Recuperación del corpus ──────────────────────────────────────────────────
 function retrieveFromCorpus(rawText) {
-  const queryTokens = tokenize(rawText)
-  if (queryTokens.length === 0) return null
+  const rawTokens  = cleanTokens(tokenize(rawText))
+  if (rawTokens.length === 0) return null
+
+  const synTokens = expandQueryTokens(rawTokens)
 
   const results = entries
     .map(e => {
-      const { score, matchedFields } = scoreEntry(e, queryTokens)
-      return { entry: e, score, matchedFields }
+      const { score, matchedFields, matchedTerms } = scoreEntry(e, rawTokens, synTokens)
+      const coherence = primaryCoherence(e, rawTokens, synTokens)
+      return { entry: e, score, coherence, matchedFields, matchedTerms }
     })
     .filter(r => r.score >= RETRIEVAL_THRESHOLD)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score || b.coherence - a.coherence)
 
   return results[0] ?? null
 }
@@ -165,9 +291,6 @@ function derivePesoVisual(bias) {
 }
 
 // ─── Punto de entrada principal ───────────────────────────────────────────────
-// FUTURO: la etapa de recuperación se reemplaza con RAG real.
-// La firma de retorno no cambia.
-
 export function interpretQuery(rawText) {
   const t = norm(rawText)
 
@@ -181,12 +304,13 @@ export function interpretQuery(rawText) {
       metadata: {
         ...base.metadata,
         retrieval: {
-          method       : 'corpus-retrieval',
-          entryId      : retrieved.entry.id,
-          tipologia    : retrieved.entry.tipologia,
-          score        : retrieved.score,
-          matchedFields: retrieved.matchedFields,
-          threshold    : RETRIEVAL_THRESHOLD,
+          method        : 'corpus-retrieval',
+          entryId       : retrieved.entry.id,
+          tipologia     : retrieved.entry.tipologia,
+          score         : retrieved.score,
+          matchedFields : retrieved.matchedFields,
+          matchedTerms  : retrieved.matchedTerms,
+          threshold     : RETRIEVAL_THRESHOLD,
         },
       },
     }
