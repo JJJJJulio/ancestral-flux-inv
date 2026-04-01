@@ -293,6 +293,30 @@ function QueryResultDetail({ profile, onApply }) {
             </span>
           </div>
 
+          {/* Ancla estructural detectada — visible en ambos métodos */}
+          {retrieval.anchor && (
+            <div className="flex items-baseline gap-3 py-1.5 mb-1" style={{ borderBottom: '1px solid #0f0f0f' }}>
+              <span className="text-[9px] w-28 flex-shrink-0 tracking-[0.08em]" style={{ color: '#4a6a4a' }}>
+                ancla A
+              </span>
+              <span className="text-[11px]" style={{ color: '#5a8a5a' }}>
+                {retrieval.anchor.term} → {retrieval.anchor.regime}
+              </span>
+            </div>
+          )}
+
+          {/* Capas de tokens */}
+          {retrieval.tokenTiers && (
+            <>
+              {retrieval.tokenTiers.B?.length > 0 && (
+                <Row label="moduladores B" value={retrieval.tokenTiers.B.join(', ')} />
+              )}
+              {retrieval.tokenTiers.C?.length > 0 && (
+                <Row label="moduladores C" value={retrieval.tokenTiers.C.join(', ')} />
+              )}
+            </>
+          )}
+
           {retrieval.method === 'corpus-retrieval' ? (
             <>
               <Row label="entrada"   value={retrieval.entryId} />
@@ -304,7 +328,7 @@ function QueryResultDetail({ profile, onApply }) {
               )}
             </>
           ) : (
-            <Row label="razón" value="sin match en corpus — perfil construido desde keywords" />
+            <Row label="razón" value={retrieval.reason ?? 'sin match en corpus'} />
           )}
         </div>
       )}
