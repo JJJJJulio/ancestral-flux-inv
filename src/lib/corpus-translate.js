@@ -274,3 +274,49 @@ export function profileToLabParams(profile) {
 export function translateEntry(entry) {
   return profileToLabParams(buildDerivedProfile(entry))
 }
+
+// ─── buildHybridProfile ───────────────────────────────────────────────────────
+// Perfil híbrido a partir de dos entradas del corpus.
+//
+// REGLAS DE SÍNTESIS:
+//   régimen, paleta, modo, conexiones, módulos → de entryA (la principal)
+//   densidad, variación, center_bias           → promedio aritmético
+//
+// Produce un externalProfile con trazabilidad clara de ambas fuentes.
+
+export function buildHybridProfile(entryA, entryB) {
+  const a = buildDerivedProfile(entryA).labSuggestion
+  const b = buildDerivedProfile(entryB).labSuggestion
+
+  const labSuggestion = {
+    modo_lab_sugerido  : a.modo_lab_sugerido,
+    paleta_sugerida    : a.paleta_sugerida,
+    densidad_sugerida  : Math.round((a.densidad_sugerida  + b.densidad_sugerida)  / 2),
+    variacion_sugerida : Math.round((a.variacion_sugerida + b.variacion_sugerida) / 2),
+    center_bias        : Math.round(((a.center_bias + b.center_bias) / 2) * 100) / 100,
+    connection_style   : a.connection_style,
+    module_family      : a.module_family,
+    composition_regime : a.composition_regime,
+  }
+
+  return buildExternalProfile(labSuggestion, {
+    id           : `hybrid_${entryA.id}_${entryB.id}`,
+    generatedFrom: 'hybrid-synthesis',
+    label        : `${entryA.id} × ${entryB.id}`,
+    formalTraits : {
+      composicion      : `síntesis ${entryA.id} × ${entryB.id}`,
+      simetria         : null,
+      pesoVisual       : null,
+      densidadVisual   : null,
+      logicaFormal     : `${a.composition_regime} / ${b.composition_regime}`,
+      formasDominantes : [
+        ...(entryA.formas_dominantes ?? []).slice(0, 2),
+        ...(entryB.formas_dominantes ?? []).slice(0, 2),
+      ],
+    },
+    retrieval: {
+      method : 'hybrid-synthesis',
+      sources: [entryA.id, entryB.id],
+    },
+  })
+}
