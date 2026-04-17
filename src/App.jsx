@@ -456,8 +456,169 @@ function warpByRegime(points, regime) {
   return points
 }
 
-function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axial') {
+// ─── Figure-shape post-processor ─────────────────────────────────────────────
+// Applies compactness and bilateral symmetry after all regime/bias warping.
+// shiftedCY: the vertical gravity center used in this build pass.
+function applyFigureShape(pts, shiftedCY, compactness, symmetry) {
+  let result = pts
+  if (compactness > 0.05) {
+    const scale = 1 - compactness * 0.60
+    result = result.map(p => ({
+      ...p,
+      cx: CX        + (p.cx - CX)        * scale,
+      cy: shiftedCY + (p.cy - shiftedCY) * scale,
+    }))
+  }
+  if (symmetry === 'bilateral') {
+    result = result.map(p => ({
+      ...p,
+      cx: CX + Math.abs(p.cx - CX) * (p.index % 2 === 0 ? 1 : -1),
+    }))
+  }
+  return result
+}
+
+// ─── Ornament post-processor ──────────────────────────────────────────────────
+// Final pass: boosts module sizes based on ornamental zone.
+// Runs AFTER all structural and positional transforms are complete.
+function applyOrnament(pts, ornament_distribution) {
+  if (!ornament_distribution || ornament_distribution === 'none') return pts
+  return pts.map(p => {
+    let { size } = p
+    const yNorm = (p.cy - CY) / (H * 0.5)
+    if (ornament_distribution === 'peripheral' && p.dist > 0.50)
+      size *= (1 + Math.min(1, (p.dist - 0.50) / 0.40) * 1.8)
+    else if (ornament_distribution === 'central' && p.dist < 0.28)
+      size *= (1 + Math.min(1, (0.28 - p.dist) / 0.28) * 2.0)
+    else if (ornament_distribution === 'zonal')
+      size *= (1 + Math.abs(Math.sin(yNorm * Math.PI * 2.2)) * 0.8)
+    return { ...p, size }
+  })
+}
+
+// ─── Zone weight helper ───────────────────────────────────────────────────────
+// Pertenencia suave a una zona: 1.0 en el centro, 0.0 en el borde.
+// sharpness 0 = cuadrática (muy suave), 1 = lineal (corte nítido)
+function zoneWeight(yNorm, center, halfWidth, sharpness) {
+  const dist = Math.abs(yNorm - center) / halfWidth
+  if (dist >= 1) return 0
+  const soft = 1 - dist * dist
+  const hard = 1 - dist
+  return soft * (1 - sharpness) + hard * sharpness
+}
+
+// ─── Zonal structure post-processor ──────────────────────────────────────────
+// Último paso del pipeline: aplica modificadores semánticos por zona sobre el
+// array de puntos ya procesado por todos los transforms estructurales.
+//
+// ZONAS CANÓNICAS (yNorm relativo a shiftedCY, H=420):
+//   head      → centro en yNorm ≈ -0.55, halfWidth 0.30   (top ~30%)
+//   mediation → centro en yNorm ≈  0.00, halfWidth 0.20   (banda central)
+//   base      → centro en yNorm ≈ +0.62, halfWidth 0.28   (bottom ~25%)
+//
+// EFECTOS POR ZONA:
+//   head.size_boost  → amplifica módulos de la cabeza (autoridad cefálica)
+//   head.coherence   → atrae cx hacia CX (lectura axial de la cabeza)
+//   head.expansion   → expande lateralmente (exhibición de rango)
+//   mediation.activation + mediation.size_boost → marca el mediador central
+//   mediation.tension → perturbación posicional localizada en la transición
+//   base.mass        → amplifica módulos de la base (estabilidad y peso)
+//   base.stability   → atrae cx hacia CX (base anclada al eje)
+
+function applyZonalStructure(pts, zp, shiftedCY) {
+  if (!zp) return pts
+  const sh = zp.transitions?.sharpness ?? 0.35
+
+  return pts.map(p => {
+    const yNorm = (p.cy - shiftedCY) / (H * 0.5)
+    let { cx, cy, size } = p
+
+    // ── HEAD (top, yNorm ≈ -0.55) ─────────────────────────────────────────────
+    const wH = zoneWeight(yNorm, -0.55, 0.30, sh)
+    if (wH > 0.03 && zp.head) {
+      const h = zp.head
+      if ((h.size_boost ?? 0) > 0)
+        size *= (1 + wH * h.size_boost * 0.88)
+      if ((h.coherence ?? 0) > 0.05)
+        cx = CX + (cx - CX) * (1 - wH * h.coherence * 0.52)
+      if ((h.expansion ?? 0) > 0.05)
+        cx = CX + (cx - CX) * (1 + wH * h.expansion * 0.58)
+    }
+
+    // ── MEDIATION (center band, yNorm ≈ 0.00) ────────────────────────────────
+    const wM = zoneWeight(yNorm, 0.02, 0.20, sh)
+    if (wM > 0.03 && zp.mediation) {
+      const m = zp.mediation
+      if ((m.activation ?? 0) > 0.05)
+        size *= (1 + wM * m.activation * 0.72)
+      if ((m.size_boost ?? 0) > 0.05)
+        size *= (1 + wM * m.size_boost * 0.55)
+      if ((m.tension ?? 0) > 0.10) {
+        const perturb = wM * m.tension * 9
+        const ph = p.index * 2.71828
+        cx += Math.sin(ph) * perturb
+        cy += Math.cos(ph * 1.37) * perturb
+      }
+    }
+
+    // ── BASE (bottom, yNorm ≈ +0.62) ─────────────────────────────────────────
+    const wB = zoneWeight(yNorm, 0.62, 0.28, sh)
+    if (wB > 0.03 && zp.base) {
+      const b = zp.base
+      if ((b.mass ?? 0) > 0.05)
+        size *= (1 + wB * b.mass * 0.82)
+      if ((b.stability ?? 0) > 0.05)
+        cx = CX + (cx - CX) * (1 - wB * b.stability * 0.50)
+    }
+
+    return { ...p, cx, cy, size }
+  })
+}
+
+function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axial', verticalBias = 0, compactness = 0, symmetry = 'free',
+  upper_hierarchy = 0, cranial_expansion = 0, central_action = 0, base_mass = 0, symmetry_strength = 0, ornament_distribution = 'none', zone_profile = null) {
   const v = variacion / 100
+  const shiftedCY = CY - verticalBias * H * 0.28
+  const distV = (px, py) => Math.sqrt((px - CX) ** 2 + (py - shiftedCY) ** 2) / MAX_R
+
+  // ── Structural size (PRIMARY) ────────────────────────────────────────────────
+  // upper_hierarchy / central_action / base_mass define sizes before the mode runs.
+  // Returns null when no structural param is active → mode sizing takes over.
+  const hasStructure = upper_hierarchy > 0 || central_action > 0 || base_mass > 0
+  const structuralBase = (cx, cy, rawDist, baseUnit) => {
+    if (!hasStructure) return null
+    const yNorm = (cy - shiftedCY) / (H * 0.50)
+    let size = baseUnit * 0.45                                             // neutral base
+    if (upper_hierarchy > 0 && yNorm < 0)
+      size += upper_hierarchy * Math.max(0, -yNorm) * baseUnit * 2.5      // top grows
+    if (base_mass > 0 && yNorm > 0)
+      size += base_mass      * Math.max(0, yNorm)  * baseUnit * 2.2      // bottom grows
+    if (central_action > 0)
+      size += central_action * Math.max(0, 1 - rawDist * 3.0) * baseUnit * 3.5  // focal burst
+    size *= (0.80 + warpDist(rawDist, centerBias) * 0.40)                 // center_bias ±20%
+    return size
+  }
+
+  // ── Position transforms (BEFORE regime) ─────────────────────────────────────
+  // cranial_expansion spreads the upper zone outward.
+  // symmetry_strength applies graduated bilateral mirror.
+  // Both must run before warpByRegime so the regime operates on structural positions.
+  const applyEarlyStructure = (pts) => {
+    if (!cranial_expansion && !symmetry_strength) return pts
+    return pts.map(p => {
+      const yNorm = (p.cy - shiftedCY) / (H * 0.50)
+      let { cx } = p
+      if (cranial_expansion > 0 && yNorm < -0.15) {
+        const t = Math.min(1, (-yNorm - 0.15) / 0.45)
+        cx = CX + (cx - CX) * (1 + cranial_expansion * t * 1.0)
+      }
+      if (symmetry_strength > 0) {
+        const mirrorCx = CX + Math.abs(cx - CX) * (p.index % 2 === 0 ? 1 : -1)
+        cx = cx * (1 - symmetry_strength) + mirrorCx * symmetry_strength
+      }
+      return { ...p, cx }
+    })
+  }
 
   if (forma === 'Retícula') {
     const cols = densidad + 2
@@ -471,18 +632,21 @@ function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axi
         const bx = cw * (c + 0.5), by = ch * (r + 0.5)
         const wx = Math.sin((r / rows) * Math.PI * 2 + v * Math.PI) * wAmp
         const wy = Math.sin((c / cols) * Math.PI * 2 + v * Math.PI * 1.3) * wAmp
-        const dist = cdist(bx, by)
-        const wd = warpDist(dist, centerBias)
-        const zone = wd < 0.2 ? 0 : wd < 0.5 ? 1 : 2
+        const dist     = distV(bx, by)
+        const wd       = warpDist(dist, centerBias)
+        const zone     = wd < 0.2 ? 0 : wd < 0.5 ? 1 : 2
+        const baseUnit = Math.min(cw, ch)
+        const size     = structuralBase(bx, by, dist, baseUnit) ?? baseUnit * (0.22 + (1 - wd) * 0.38)
         pts.push({
-          cx: bx + wx, cy: by + wy,
-          size: Math.min(cw, ch) * (0.22 + (1 - wd) * 0.38),
+          cx: bx + wx, cy: by + wy, size,
           rotation: Math.sin(i * 3.1) * variacion * 0.12,
           dist: wd, zone, index: i,
         })
       }
     }
-    return warpByRegime(pts, regime)
+    const warped = warpByRegime(applyEarlyStructure(pts), regime)
+    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
+    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
   }
 
   if (forma === 'Radial') {
@@ -498,11 +662,15 @@ function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axi
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + off
         const cx = CX + Math.cos(a) * rx, cy = CY + Math.sin(a) * ry
-        const dist = cdist(cx, cy)
-        pts.push({ cx, cy, size: 7 + (ring / rings) * 6, dist: warpDist(dist, centerBias), index: idx++ })
+        const dist = distV(cx, cy)
+        const wd   = warpDist(dist, centerBias)
+        const size = structuralBase(cx, cy, dist, 13) ?? (7 + (ring / rings) * 6)
+        pts.push({ cx, cy, size, dist: wd, index: idx++ })
       }
     }
-    return warpByRegime(pts, regime)
+    const warped = warpByRegime(applyEarlyStructure(pts), regime)
+    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
+    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
   }
 
   if (forma === 'Orgánico') {
@@ -516,17 +684,20 @@ function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axi
         const i = r * cols + c
         const hx = (r % 2) * cw * 0.5
         const bx = cw * (c + 0.5) + hx, by = ch * (r + 0.5)
-        const dist = cdist(bx, by)
-        const wd = warpDist(dist, centerBias)
-        const j = jAmp * (0.35 + wd * 0.65)
+        const dist     = distV(bx, by)
+        const wd       = warpDist(dist, centerBias)
+        const j        = jAmp * (0.35 + wd * 0.65)
+        const baseUnit = Math.min(cw, ch)
+        const size     = structuralBase(bx, by, dist, baseUnit) ?? baseUnit * (0.38 + (1 - wd) * 0.20)
         pts.push({
           cx: bx + Math.sin(i * 1.9) * j, cy: by + Math.cos(i * 2.3) * j,
-          size: Math.min(cw, ch) * (0.38 + (1 - wd) * 0.20),
-          dist: wd, index: i,
+          size, dist: wd, index: i,
         })
       }
     }
-    return warpByRegime(pts, regime)
+    const warped = warpByRegime(applyEarlyStructure(pts), regime)
+    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
+    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
   }
 
   if (forma === 'Espiral') {
@@ -539,10 +710,14 @@ function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axi
       const theta = i * GOLDEN
       const cx = CX + Math.cos(theta) * r, cy = CY + Math.sin(theta) * r
       if (cx < 5 || cx > W - 5 || cy < 5 || cy > H - 5) continue
-      const dist = cdist(cx, cy)
-      pts.push({ cx, cy, angle: theta, size: 3.5 + (1 - warpDist(dist, centerBias)) * 9, dist: warpDist(dist, centerBias), index: i })
+      const dist = distV(cx, cy)
+      const wd   = warpDist(dist, centerBias)
+      const size = structuralBase(cx, cy, dist, 12) ?? (3.5 + (1 - wd) * 9)
+      pts.push({ cx, cy, angle: theta, size, dist: wd, index: i })
     }
-    return warpByRegime(pts, regime)
+    const warped = warpByRegime(applyEarlyStructure(pts), regime)
+    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
+    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
   }
 
   return []
@@ -596,7 +771,7 @@ function RenderForma({ forma, points, pal, variacion, densidad, mouse, connectio
 }
 
 // ─── Visual engine ────────────────────────────────────────────────────────────
-function GridPreview({ forma, densidad, variacion, paleta, svgRef, centerBias = 1.0, connectionStyle = 'linear', moduleFamily = 'rect', compositionRegime = 'axial' }) {
+function GridPreview({ forma, densidad, variacion, paleta, svgRef, centerBias = 1.0, connectionStyle = 'linear', moduleFamily = 'rect', compositionRegime = 'axial', verticalBias = 0, compactness = 0, symmetry = 'free', upper_hierarchy = 0, cranial_expansion = 0, central_action = 0, base_mass = 0, symmetry_strength = 0, ornament_distribution = 'none', zone_profile = null }) {
   const pal = PALETAS[paleta]
 
   // Morph transition
@@ -628,12 +803,12 @@ function GridPreview({ forma, densidad, variacion, paleta, svgRef, centerBias = 
   const handleMouseLeave = useCallback(() => setMousePos(null), [])
 
   const activePoints = useMemo(
-    () => buildPoints(forma, densidad, variacion, centerBias, compositionRegime),
-    [forma, densidad, variacion, centerBias, compositionRegime]
+    () => buildPoints(forma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile),
+    [forma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile]
   )
   const prevPoints = useMemo(
-    () => prevForma ? buildPoints(prevForma, densidad, variacion, centerBias, compositionRegime) : [],
-    [prevForma, densidad, variacion, centerBias, compositionRegime]
+    () => prevForma ? buildPoints(prevForma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile) : [],
+    [prevForma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile]
   )
 
   const morphOrigin = `${CX}px ${CY}px`
@@ -737,6 +912,16 @@ function LabView({ onBack, onCorpus, translation, onTranslationApplied, activeSo
   const [connectionStyle, setConnectionStyle] = useState('linear')
   const [moduleFamily, setModuleFamily] = useState('rect')
   const [compositionRegime, setCompositionRegime] = useState('axial')
+  const [verticalBias, setVerticalBias]           = useState(0)
+  const [compactness, setCompactness]             = useState(0)
+  const [symmetry, setSymmetry]                   = useState('free')
+  const [upper_hierarchy, setUpperHierarchy]      = useState(0)
+  const [cranial_expansion, setCranialExpansion]  = useState(0)
+  const [central_action, setCentralAction]        = useState(0)
+  const [base_mass, setBaseMass]                  = useState(0)
+  const [symmetry_strength, setSymmetryStrength]  = useState(0)
+  const [ornament_distribution, setOrnamentDist]  = useState('none')
+  const [zoneProfile, setZoneProfile]              = useState(null)
 
   useEffect(() => {
     if (!translation) return
@@ -749,6 +934,16 @@ function LabView({ onBack, onCorpus, translation, onTranslationApplied, activeSo
     if (['linear', 'curved', 'none'].includes(translation.connection_style)) setConnectionStyle(translation.connection_style)
     if (['rect', 'circle'].includes(translation.module_family)) setModuleFamily(translation.module_family)
     if (['axial', 'radial', 'banded', 'clustered'].includes(translation.composition_regime)) setCompositionRegime(translation.composition_regime)
+    if (typeof translation.vertical_bias === 'number') setVerticalBias(Math.max(-1, Math.min(1, translation.vertical_bias)))
+    if (typeof translation.compactness   === 'number') setCompactness(Math.max(0, Math.min(1, translation.compactness)))
+    if (['bilateral', 'free'].includes(translation.symmetry)) setSymmetry(translation.symmetry)
+    if (typeof translation.upper_hierarchy   === 'number') setUpperHierarchy(Math.max(0, Math.min(1, translation.upper_hierarchy)))
+    if (typeof translation.cranial_expansion === 'number') setCranialExpansion(Math.max(0, Math.min(1, translation.cranial_expansion)))
+    if (typeof translation.central_action    === 'number') setCentralAction(Math.max(0, Math.min(1, translation.central_action)))
+    if (typeof translation.base_mass         === 'number') setBaseMass(Math.max(0, Math.min(1, translation.base_mass)))
+    if (typeof translation.symmetry_strength === 'number') setSymmetryStrength(Math.max(0, Math.min(1, translation.symmetry_strength)))
+    if (['peripheral','zonal','central','none'].includes(translation.ornament_distribution)) setOrnamentDist(translation.ornament_distribution)
+    setZoneProfile(translation.zone_profile ?? null)
     onTranslationApplied()
   }, [translation])
 
@@ -772,14 +967,33 @@ function LabView({ onBack, onCorpus, translation, onTranslationApplied, activeSo
     const baseName = `${forma} · ${PALETAS[paleta].label}`
     const existing = presets.filter(p => p.name === baseName || p.name.startsWith(baseName + ' '))
     const name = existing.length === 0 ? baseName : `${baseName} ${existing.length + 1}`
-    persistPresets([...presets, { id: Date.now(), name, forma, densidad, variacion, paleta }])
-  }, [forma, densidad, variacion, paleta, presets])
+    persistPresets([...presets, {
+      id: Date.now(), name,
+      forma, densidad, variacion, paleta,
+      centerBias, connectionStyle, moduleFamily, compositionRegime,
+      verticalBias, compactness, symmetry,
+      upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution,
+    }])
+  }, [forma, densidad, variacion, paleta, centerBias, connectionStyle, moduleFamily, compositionRegime, presets])
 
   const loadPreset = useCallback((p) => {
     setForma(p.forma)
     setDensidad(p.densidad)
     setVariacion(p.variacion)
     setPaleta(p.paleta)
+    if (typeof p.centerBias === 'number') setCenterBias(p.centerBias)
+    if (['linear', 'curved', 'none'].includes(p.connectionStyle)) setConnectionStyle(p.connectionStyle)
+    if (['rect', 'circle'].includes(p.moduleFamily)) setModuleFamily(p.moduleFamily)
+    if (['axial', 'radial', 'banded', 'clustered'].includes(p.compositionRegime)) setCompositionRegime(p.compositionRegime)
+    if (typeof p.verticalBias === 'number') setVerticalBias(p.verticalBias)
+    if (typeof p.compactness  === 'number') setCompactness(p.compactness)
+    if (['bilateral', 'free'].includes(p.symmetry)) setSymmetry(p.symmetry)
+    if (typeof p.upper_hierarchy   === 'number') setUpperHierarchy(p.upper_hierarchy)
+    if (typeof p.cranial_expansion === 'number') setCranialExpansion(p.cranial_expansion)
+    if (typeof p.central_action    === 'number') setCentralAction(p.central_action)
+    if (typeof p.base_mass         === 'number') setBaseMass(p.base_mass)
+    if (typeof p.symmetry_strength === 'number') setSymmetryStrength(p.symmetry_strength)
+    if (['peripheral','zonal','central','none'].includes(p.ornament_distribution)) setOrnamentDist(p.ornament_distribution)
   }, [])
 
   const deletePreset = useCallback((id) => {
@@ -863,7 +1077,7 @@ function LabView({ onBack, onCorpus, translation, onTranslationApplied, activeSo
         <div className="flex-1 flex items-center justify-center p-8">
           <div className="canvas-area w-full max-w-2xl aspect-[10/7] overflow-hidden"
             style={{ border: `1px solid ${pal.mid}35` }}>
-            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} svgRef={svgRef} centerBias={centerBias} connectionStyle={connectionStyle} moduleFamily={moduleFamily} compositionRegime={compositionRegime} />
+            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} svgRef={svgRef} centerBias={centerBias} connectionStyle={connectionStyle} moduleFamily={moduleFamily} compositionRegime={compositionRegime} verticalBias={verticalBias} compactness={compactness} symmetry={symmetry} upper_hierarchy={upper_hierarchy} cranial_expansion={cranial_expansion} central_action={central_action} base_mass={base_mass} symmetry_strength={symmetry_strength} ornament_distribution={ornament_distribution} zone_profile={zoneProfile} />
           </div>
         </div>
 

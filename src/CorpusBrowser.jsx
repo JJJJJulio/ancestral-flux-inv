@@ -1,9 +1,10 @@
 import { useState, useMemo } from 'react'
 import entries from '../corpus/entries.json'
 import { searchCorpus } from './lib/corpus-search.js'
-import { translateEntry, profileToLabParams, buildHybridProfile } from './lib/corpus-translate.js'
+import { translateEntry, profileToLabParams, buildHybridProfile, processAIResponse } from './lib/corpus-translate.js'
 import { DEV_PROFILES } from './lib/dev-profiles.js'
 import { interpretQuery, findCandidates } from './lib/query-interpreter.js'
+import { queryAI } from './lib/ai-adapter.js'
 
 const PALETTE_DOTS = {
   Tierra   : '#c87840',
@@ -526,6 +527,15 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
         <Row label="variación"   value={`${s.variacion_sugerida}%`} />
         <Row label="conexiones"  value={s.connection_style} />
         <Row label="módulos"     value={s.module_family} />
+        {s.vertical_bias      != null && <Row label="vert. bias"    value={s.vertical_bias} />}
+        {s.compactness        != null && <Row label="compacidad"    value={s.compactness} />}
+        {s.symmetry           != null && s.symmetry !== 'free' && <Row label="simetría"      value={s.symmetry} />}
+        {s.symmetry_strength  != null && s.symmetry_strength > 0 && <Row label="sim. fuerza"  value={s.symmetry_strength} />}
+        {s.upper_hierarchy    != null && s.upper_hierarchy > 0 && <Row label="jerarq. sup."  value={s.upper_hierarchy} />}
+        {s.cranial_expansion  != null && s.cranial_expansion > 0 && <Row label="exp. cefálica" value={s.cranial_expansion} />}
+        {s.central_action     != null && s.central_action > 0 && <Row label="acción central" value={s.central_action} />}
+        {s.base_mass          != null && s.base_mass > 0 && <Row label="masa base"     value={s.base_mass} />}
+        {s.ornament_distribution != null && s.ornament_distribution !== 'none' && <Row label="ornamento"     value={s.ornament_distribution} />}
       </div>
 
       {/* Metadata */}
@@ -573,14 +583,47 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
 // Los perfiles fijos debajo son externalProfiles de prueba construidos a mano.
 
 function DevPanel({ onQueryResult, onApply }) {
-  const [query, setQuery] = useState('')
+  const [query, setQuery]         = useState('')
+  const [aiRaw, setAiRaw]         = useState('')
+  const [aiResult, setAiResult]   = useState(null)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError]     = useState(null)
 
-  const submit = () => {
+  const submitQuery = () => {
     const q = query.trim()
     if (!q) return
     const profile = interpretQuery(q)
     setQuery('')
-    onQueryResult(profile)   // muestra respuesta estructurada en panel derecho
+    onQueryResult(profile)
+  }
+
+  const submitAIQuery = async () => {
+    const q = query.trim()
+    if (!q || aiLoading) return
+    setAiLoading(true)
+    setAiError(null)
+    const result = await queryAI(q)
+    setAiLoading(false)
+    if (result.ok) {
+      setQuery('')
+      onQueryResult(result.profile)
+    } else {
+      setAiError(result.error)
+    }
+  }
+
+  const validateAI = () => {
+    if (!aiRaw.trim()) return
+    let parsed
+    try {
+      parsed = JSON.parse(aiRaw)
+    } catch (e) {
+      setAiResult({ ok: false, error: `Sintaxis JSON: ${e.message}`, field: null })
+      return
+    }
+    const result = processAIResponse(parsed)
+    setAiResult(result)
+    if (result.ok) onQueryResult(result.profile)
   }
 
   return (
@@ -597,28 +640,101 @@ function DevPanel({ onQueryResult, onApply }) {
           <input
             type="text"
             value={query}
-            onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && submit()}
+            onChange={e => { setQuery(e.target.value); setAiError(null) }}
+            onKeyDown={e => e.key === 'Enter' && submitQuery()}
             placeholder="radial oscuro con baja variación…"
             className="flex-1 text-[10px] px-2.5 py-1.5 outline-none"
-            style={{
-              background  : '#0d0d0d',
-              color       : '#888',
-              border      : '1px solid #222',
-              minWidth    : 0,
-            }}
-            onFocus={ev  => { ev.currentTarget.style.borderColor = '#333' }}
-            onBlur={ev   => { ev.currentTarget.style.borderColor = '#222' }}
+            style={{ background: '#0d0d0d', color: '#888', border: '1px solid #222', minWidth: 0 }}
+            onFocus={ev => { ev.currentTarget.style.borderColor = '#333' }}
+            onBlur={ev  => { ev.currentTarget.style.borderColor = '#222' }}
           />
           <button
-            onClick={submit}
+            onClick={submitQuery}
+            title="Reglas locales"
             className="text-[10px] px-2.5 py-1.5 flex-shrink-0 transition-colors duration-100"
             style={{ border: '1px solid #222', color: '#444', background: 'transparent' }}
             onMouseEnter={ev => { ev.currentTarget.style.color = '#888'; ev.currentTarget.style.borderColor = '#333' }}
             onMouseLeave={ev => { ev.currentTarget.style.color = '#444'; ev.currentTarget.style.borderColor = '#222' }}>
             →
           </button>
+          <button
+            onClick={submitAIQuery}
+            disabled={!query.trim() || aiLoading}
+            title="Consulta IA (OpenAI)"
+            className="text-[10px] px-2.5 py-1.5 flex-shrink-0 transition-colors duration-100"
+            style={{
+              border    : '1px solid #1a2a1a',
+              color     : (!query.trim() || aiLoading) ? '#1e2e1e' : '#3a6a3a',
+              background: 'transparent',
+              cursor    : (!query.trim() || aiLoading) ? 'default' : 'pointer',
+            }}
+            onMouseEnter={ev => { if (query.trim() && !aiLoading) { ev.currentTarget.style.color = '#5a9a5a'; ev.currentTarget.style.borderColor = '#2a3a2a' } }}
+            onMouseLeave={ev => { ev.currentTarget.style.color = (!query.trim() || aiLoading) ? '#1e2e1e' : '#3a6a3a'; ev.currentTarget.style.borderColor = '#1a2a1a' }}>
+            {aiLoading ? '…' : 'IA'}
+          </button>
         </div>
+
+        {aiError && (
+          <div className="px-2.5 py-1.5" style={{ background: '#1a0a0a', border: '1px solid #3a1010' }}>
+            <p className="text-[9px] leading-snug" style={{ color: '#cc4444' }}>{aiError}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Sección: gateway AI */}
+      <p className="px-4 pt-1 pb-2 text-[8px] tracking-[0.22em] uppercase"
+        style={{ color: '#2a2a2a' }}>
+        Dev · gateway AI
+      </p>
+
+      <div className="px-4 pb-3 space-y-1.5">
+        <textarea
+          value={aiRaw}
+          onChange={e => { setAiRaw(e.target.value); setAiResult(null) }}
+          placeholder={'{\n  "context": { "response_type": "external" },\n  "profile": {\n    "modo_lab_sugerido": "Orgánico",\n    "paleta_sugerida": "Jade",\n    "densidad_sugerida": 7,\n    "variacion_sugerida": 55,\n    "composition_regime": "clustered"\n  }\n}'}
+          rows={6}
+          className="w-full text-[9px] px-2.5 py-2 outline-none font-mono resize-none"
+          style={{ background: '#0a0a0a', color: '#666', border: '1px solid #1e1e1e', lineHeight: 1.6 }}
+          onFocus={ev => { ev.currentTarget.style.borderColor = '#2a2a2a' }}
+          onBlur={ev  => { ev.currentTarget.style.borderColor = '#1e1e1e' }}
+        />
+
+        <button
+          onClick={validateAI}
+          disabled={!aiRaw.trim()}
+          className="w-full text-[9px] tracking-[0.18em] uppercase py-1.5 transition-colors duration-100"
+          style={{
+            border     : '1px solid #222',
+            color      : aiRaw.trim() ? '#555' : '#272727',
+            background : 'transparent',
+            cursor     : aiRaw.trim() ? 'pointer' : 'default',
+          }}
+          onMouseEnter={ev => { if (aiRaw.trim()) { ev.currentTarget.style.color = '#888'; ev.currentTarget.style.borderColor = '#333' } }}
+          onMouseLeave={ev => { ev.currentTarget.style.color = aiRaw.trim() ? '#555' : '#272727'; ev.currentTarget.style.borderColor = '#222' }}>
+          Validar →
+        </button>
+
+        {aiResult && !aiResult.ok && (
+          <div className="px-2.5 py-2 space-y-0.5" style={{ background: '#1a0a0a', border: '1px solid #3a1010' }}>
+            {aiResult.field && (
+              <p className="text-[8px] font-mono" style={{ color: '#883333' }}>{aiResult.field}</p>
+            )}
+            <p className="text-[9px] leading-snug" style={{ color: '#cc4444' }}>{aiResult.error}</p>
+          </div>
+        )}
+
+        {aiResult?.ok && (
+          <div className="px-2.5 py-2" style={{ background: '#0a1a0a', border: '1px solid #1a3a1a' }}>
+            <p className="text-[8px]" style={{ color: '#449944' }}>
+              {aiResult.profile.labSuggestion.modo_lab_sugerido}
+              {' · '}
+              {aiResult.profile.labSuggestion.paleta_sugerida}
+              {' · '}
+              {aiResult.profile.labSuggestion.composition_regime}
+            </p>
+            <p className="text-[8px] mt-0.5" style={{ color: '#336633' }}>perfil activado en panel →</p>
+          </div>
+        )}
       </div>
 
       {/* Sección: perfiles externos fijos */}
