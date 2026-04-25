@@ -2,6 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg:             #ECEAE5;
+  --surface:        #FFFFFF;
+  --surface-raised: #F5F2EE;
+  --border:         #E2DAD2;
+  --border-strong:  #CCC3BA;
+  --text:           #1E1510;
+  --text-mid:       #6B5E52;
+  --text-dim:       #A89880;
+  --accent:         #C87840;
+  --accent-dim:     #A05E28;
+  --r: 2px;
+}
+
+html, body, #root {
+  height: 100%;
+  font-family: 'Space Mono', monospace;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  transition: transform 120ms ease;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50%       { transform: scale(1.008); }
+}
+
 @keyframes morphIn {
   from { opacity: 0; transform: scale(0.97); }
   to   { opacity: 1; transform: scale(1); }
@@ -9,15 +63,5 @@
 
 @keyframes morphOut {
   from { opacity: 1; transform: scale(1); }
-  to   { opacity: 0; transform: scale(1.025); }
-}
-
-@keyframes breathe {
-  0%, 100% { transform: scale(1); }
-  50%       { transform: scale(1.013); }
-}
-
-/* Smooth palette background transitions */
-.canvas-area {
-  transition: border-color 600ms ease;
+  to   { opacity: 0; transform: scale(1.03); }
 }

@@ -1,10 +1,19 @@
-import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
-import CorpusBrowser from './CorpusBrowser.jsx'
+import { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import entriesData from '../corpus/entries.json'
+import { translateEntry as translateCorpusEntry } from './lib/corpus-translate.js'
+import {
+  grammarStateToSdfInput,
+  sdfParamsToShaderControls,
+  translate2DGrammarToSdfParams,
+} from './lib/sdf-grammar.js'
+
+const ThreeSdfLab = lazy(() => import('./ThreeSdfLab.jsx'))
 
 // ─── Palettes ──────────────────────────────────────────────────────────────────
 const PALETAS = {
   tierra: {
     label: 'Tierra',
+    swatch: ['#c87840', '#744020', '#3a2010'],
     bg: '#0d0b08', surface: '#141008',
     dim: '#3a2010', mid: '#744020',
     dot: '#c87840', bright: '#e8a050',
@@ -12,6 +21,7 @@ const PALETAS = {
   },
   obsidiana: {
     label: 'Obsidiana',
+    swatch: ['#8484b4', '#484878', '#1e1e38'],
     bg: '#0a0a10', surface: '#0e0e18',
     dim: '#1e1e38', mid: '#484878',
     dot: '#8484b4', bright: '#a8a8d4',
@@ -19,6 +29,7 @@ const PALETAS = {
   },
   coral: {
     label: 'Coral',
+    swatch: ['#c85f4a', '#884030', '#481810'],
     bg: '#100c0a', surface: '#160e0b',
     dim: '#481810', mid: '#884030',
     dot: '#c85f4a', bright: '#e87e64',
@@ -26,6 +37,7 @@ const PALETAS = {
   },
   jade: {
     label: 'Jade',
+    swatch: ['#569068', '#2d6038', '#102818'],
     bg: '#090e0b', surface: '#0d1510',
     dim: '#102818', mid: '#2d6038',
     dot: '#569068', bright: '#76b088',
@@ -35,1236 +47,1585 @@ const PALETAS = {
 
 const FORMAS = ['Retícula', 'Radial', 'Orgánico', 'Espiral']
 
-const W = 600
-const H = 420
-const CX = W / 2
-const CY = H / 2
-const MAX_R = Math.sqrt(CX * CX + CY * CY)
-
-// Repulsion field constants
-const REPULSE_R   = 90    // radius of influence in SVG units
-const REPULSE_MAX = 20    // max displacement in px
-
-function cdist(cx, cy) {
-  return Math.sqrt((cx - CX) ** 2 + (cy - CY) ** 2) / MAX_R
+const DEFAULT_GRAMMAR = {
+  compositionRegime: 'axial',
+  centerBias: 1.0,
+  verticalBias: 0,
+  compactness: 0.35,
+  symmetry: 'free',
+  symmetryStrength: 0.1,
+  upperHierarchy: 0,
+  cranialExpansion: 0,
+  centralAction: 0,
+  baseMass: 0,
+  ornamentDistribution: 'none',
+  zoneProfile: null,
+  exception: 'none',
+  outputBehavior: 'light_structure',
 }
 
-// Returns displacement vector and strength for a point given mouse position
-function repulse(cx, cy, mouse) {
-  if (!mouse) return { dx: 0, dy: 0, str: 0 }
-  const dx = cx - mouse.x
-  const dy = cy - mouse.y
-  const d = Math.sqrt(dx * dx + dy * dy)
-  if (d >= REPULSE_R) return { dx: 0, dy: 0, str: 0 }
-  const str = (1 - d / REPULSE_R) ** 2          // quadratic falloff, 0–1
-  const norm = Math.max(d, 1)
+function normalizeLabTranslation(t) {
+  const modo = t.modo_lab_sugerido ?? 'Retícula'
+  const pal = (t.paleta_sugerida ?? 'Tierra').toLowerCase()
   return {
-    dx: (dx / norm) * str * REPULSE_MAX,
-    dy: (dy / norm) * str * REPULSE_MAX,
-    str,
+    forma: FORMAS.includes(modo) ? modo : 'Retícula',
+    paleta: ['tierra','obsidiana','coral','jade'].includes(pal) ? pal : 'tierra',
+    densidad: typeof t.densidad_sugerida === 'number' ? t.densidad_sugerida : 5,
+    variacion: typeof t.variacion_sugerida === 'number' ? t.variacion_sugerida : 30,
+    connectionStyle: t.connection_style ?? 'linear',
+    moduleFamily: t.module_family ?? 'rect',
+    grammar: {
+      compositionRegime: t.composition_regime ?? DEFAULT_GRAMMAR.compositionRegime,
+      centerBias: t.center_bias ?? DEFAULT_GRAMMAR.centerBias,
+      verticalBias: t.vertical_bias ?? DEFAULT_GRAMMAR.verticalBias,
+      compactness: t.compactness ?? DEFAULT_GRAMMAR.compactness,
+      symmetry: t.symmetry ?? DEFAULT_GRAMMAR.symmetry,
+      symmetryStrength: t.symmetry_strength ?? DEFAULT_GRAMMAR.symmetryStrength,
+      upperHierarchy: t.upper_hierarchy ?? DEFAULT_GRAMMAR.upperHierarchy,
+      cranialExpansion: t.cranial_expansion ?? DEFAULT_GRAMMAR.cranialExpansion,
+      centralAction: t.central_action ?? DEFAULT_GRAMMAR.centralAction,
+      baseMass: t.base_mass ?? DEFAULT_GRAMMAR.baseMass,
+      ornamentDistribution: t.ornament_distribution ?? DEFAULT_GRAMMAR.ornamentDistribution,
+      zoneProfile: t.zone_profile ?? DEFAULT_GRAMMAR.zoneProfile,
+      exception: t.exception ?? DEFAULT_GRAMMAR.exception,
+      outputBehavior: t.output_behavior ?? DEFAULT_GRAMMAR.outputBehavior,
+    },
   }
 }
 
-// CSS transition strings — long return creates the "field release" feel
-const T_ACTIVE  = 'transform 90ms ease-out'
-const T_RELEASE = 'transform 500ms cubic-bezier(0.25, 0, 0, 1)'
+// ─── Forma icons ──────────────────────────────────────────────────────────────
+const FORMA_ICONS = {
+  'Retícula': (
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+      {[8,16,24].map(x => <line key={`v${x}`} x1={x} y1={4} x2={x} y2={28} stroke="currentColor" strokeWidth="1" strokeOpacity="0.5"/>)}
+      {[8,16,24].map(y => <line key={`h${y}`} x1={4} y1={y} x2={28} y2={y} stroke="currentColor" strokeWidth="1" strokeOpacity="0.5"/>)}
+      {[[8,8],[16,8],[24,8],[8,16],[16,16],[24,16],[8,24],[16,24],[24,24]].map(([x,y],i) =>
+        <rect key={i} x={x-2} y={y-2} width={4} height={4} rx={0.5} fill="currentColor" opacity={i===4?1:0.4}/>
+      )}
+    </svg>
+  ),
+  'Radial': (
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+      {[6,11,16].map(r => <circle key={r} cx={16} cy={16} r={r} stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.5"/>)}
+      {Array.from({length:8},(_,i) => {const a=i/8*Math.PI*2; return <line key={i} x1={16+Math.cos(a)*6} y1={16+Math.sin(a)*6} x2={16+Math.cos(a)*15} y2={16+Math.sin(a)*15} stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.35"/>})}
+      <circle cx={16} cy={16} r={2.5} fill="currentColor"/>
+    </svg>
+  ),
+  'Orgánico': (
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+      {[[8,10],[16,7],[24,11],[10,18],[20,16],[14,25],[22,24]].map(([x,y],i) =>
+        <polygon key={i} points={`${x},${y-3} ${x+3},${y+2} ${x-3},${y+2}`} fill="currentColor" opacity={i===0||i===4?0.9:0.35}/>
+      )}
+      {[[8,10,20,16],[16,7,10,18],[24,11,22,24]].map(([x1,y1,x2,y2],i) =>
+        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeWidth="0.7" strokeOpacity="0.3"/>
+      )}
+    </svg>
+  ),
+  'Espiral': (
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+      <path d="M16 16 Q20 12 22 16 Q24 22 16 24 Q8 24 7 16 Q6 8 16 7 Q25 6 26 16" stroke="currentColor" strokeWidth="1" fill="none" strokeOpacity="0.7"/>
+      {Array.from({length:12},(_,i) => {const a=i/12*Math.PI*2*2; const r=1.5+i*0.8; return <circle key={i} cx={16+Math.cos(a)*r} cy={16+Math.sin(a)*r} r={0.8} fill="currentColor" opacity={0.3+i*0.06}/>})}
+    </svg>
+  ),
+}
 
-// ─── Layer 1: Background trama ────────────────────────────────────────────────
-function BackgroundLayer({ pal }) {
+// ─── Canvas constants ─────────────────────────────────────────────────────────
+const W = 600, H = 420, CX = W/2, CY = H/2
+const MAX_R = Math.sqrt(CX*CX + CY*CY)
+const REPULSE_R = 90, REPULSE_MAX = 20
+
+function repulse(cx, cy, mouse) {
+  if (!mouse) return {dx:0,dy:0,str:0}
+  const dx = cx-mouse.x, dy = cy-mouse.y
+  const d = Math.sqrt(dx*dx+dy*dy)
+  if (d >= REPULSE_R) return {dx:0,dy:0,str:0}
+  const str = (1-d/REPULSE_R)**2
+  const norm = Math.max(d, 1)
+  return {dx:(dx/norm)*str*REPULSE_MAX, dy:(dy/norm)*str*REPULSE_MAX, str}
+}
+
+const T_ACTIVE  = 'transform 90ms ease-out'
+const T_RELEASE = 'transform 500ms cubic-bezier(0.25,0,0,1)'
+
+// ─── SVG Layers ───────────────────────────────────────────────────────────────
+function BackgroundLayer({pal}) {
   const els = []
-  for (let x = 0; x <= W; x += 50)
-    els.push(<line key={`v${x}`} x1={x} y1={0} x2={x} y2={H}
-      stroke={pal.grid} strokeWidth="0.25" strokeOpacity="0.055" />)
-  for (let y = 0; y <= H; y += 50)
-    els.push(<line key={`h${y}`} x1={0} y1={y} x2={W} y2={y}
-      stroke={pal.grid} strokeWidth="0.25" strokeOpacity="0.055" />)
-  for (let r = 60; r < MAX_R + 50; r += 60)
-    els.push(<circle key={`c${r}`} cx={CX} cy={CY} r={r}
-      fill="none" stroke={pal.grid} strokeWidth="0.25" strokeOpacity="0.032" />)
+  for (let x=0; x<=W; x+=50) els.push(<line key={`v${x}`} x1={x} y1={0} x2={x} y2={H} stroke={pal.grid} strokeWidth="0.25" strokeOpacity="0.055"/>)
+  for (let y=0; y<=H; y+=50) els.push(<line key={`h${y}`} x1={0} y1={y} x2={W} y2={y} stroke={pal.grid} strokeWidth="0.25" strokeOpacity="0.055"/>)
+  for (let r=60; r<MAX_R+50; r+=60) els.push(<circle key={`c${r}`} cx={CX} cy={CY} r={r} fill="none" stroke={pal.grid} strokeWidth="0.25" strokeOpacity="0.032"/>)
   els.push(
-    <line key="chx" x1={CX - 14} y1={CY} x2={CX + 14} y2={CY}
-      stroke={pal.mid} strokeWidth="0.5" strokeOpacity="0.22" />,
-    <line key="chy" x1={CX} y1={CY - 14} x2={CX} y2={CY + 14}
-      stroke={pal.mid} strokeWidth="0.5" strokeOpacity="0.22" />,
-    <circle key="chc" cx={CX} cy={CY} r={3}
-      fill="none" stroke={pal.mid} strokeWidth="0.5" strokeOpacity="0.28" />
+    <line key="chx" x1={CX-14} y1={CY} x2={CX+14} y2={CY} stroke={pal.mid} strokeWidth="0.5" strokeOpacity="0.22"/>,
+    <line key="chy" x1={CX} y1={CY-14} x2={CX} y2={CY+14} stroke={pal.mid} strokeWidth="0.5" strokeOpacity="0.22"/>,
+    <circle key="chc" cx={CX} cy={CY} r={3} fill="none" stroke={pal.mid} strokeWidth="0.5" strokeOpacity="0.28"/>
   )
   return <g>{els}</g>
 }
 
-// ─── Layer 2: Echo halos ──────────────────────────────────────────────────────
-function EchoLayer({ points, pal, mouse }) {
-  return (
-    <g>
-      {points.map(p => {
-        const rep = repulse(p.cx, p.cy, mouse)
-        const proximity = Math.max(0, 1 - p.dist * 1.6)
-        return (
-          <circle key={p.index}
-            cx={p.cx} cy={p.cy}
-            r={p.size * (1.5 + proximity * 1.1)}
-            fill={pal.echo}
-            fillOpacity={0.016 + proximity * 0.044}
-            style={{
-              transform: `translate(${rep.dx}px, ${rep.dy}px)`,
-              transition: mouse ? T_ACTIVE : T_RELEASE,
-            }}
-          />
-        )
-      })}
-    </g>
-  )
+function EchoLayer({points, pal, mouse}) {
+  const step = points.length > 280 ? 4 : points.length > 180 ? 3 : points.length > 100 ? 2 : 1
+  return <g>{points.map((p, i) => {
+    if (i % step !== 0) return null
+    const rep = repulse(p.cx, p.cy, mouse)
+    const proximity = Math.max(0, 1-p.dist*1.6)
+    return <circle key={p.index} cx={p.cx} cy={p.cy} r={p.size*(1.5+proximity*1.1)} fill={pal.echo} fillOpacity={0.016+proximity*0.044}
+      style={{transform:`translate(${rep.dx}px,${rep.dy}px)`, transition:mouse?T_ACTIVE:T_RELEASE}}/>
+  })}</g>
 }
 
-// ─── Retícula modules ─────────────────────────────────────────────────────────
-function MReticula({ cx, cy, size, color, bright, dim, rotation, zone, mouse }) {
+function MReticula({cx, cy, size, color, bright, dim, rotation, zone, mouse}) {
   const rep = repulse(cx, cy, mouse)
-  const rot = rotation + rep.str * 7 * (rep.dx >= 0 ? 1 : -1)
-  const focal = zone === 0
-  const s = size * (focal ? 0.70 : 0.60)
-  const c = focal ? bright : color
-  const sw = focal ? 1.0 : 0.72
-
-  const frame = <rect x={cx - s} y={cy - s} width={s * 2} height={s * 2}
-    fill="none" stroke={dim} strokeWidth="0.5" />
-
+  const rot = rotation + rep.str*7*(rep.dx >= 0 ? 1 : -1)
+  const focal = zone === 0, s = size*(focal?0.70:0.60), c = focal?bright:color, sw = focal?1.0:0.72
+  const frame = <rect x={cx-s} y={cy-s} width={s*2} height={s*2} fill="none" stroke={dim} strokeWidth="0.5"/>
   let inner
-  if (zone === 0) {
-    inner = (
-      <>
-        <line x1={cx - s * 0.84} y1={cy} x2={cx + s * 0.84} y2={cy} stroke={c} strokeWidth={sw} />
-        <line x1={cx} y1={cy - s * 0.84} x2={cx} y2={cy + s * 0.84} stroke={c} strokeWidth={sw} />
-      </>
-    )
-  } else if (zone === 1) {
-    const is = s * 0.52
-    inner = <rect x={cx - is} y={cy - is} width={is * 2} height={is * 2}
-      fill="none" stroke={c} strokeWidth={sw} />
-  } else {
-    inner = (
-      <>
-        <line x1={cx - s * 0.68} y1={cy - s * 0.68} x2={cx + s * 0.68} y2={cy + s * 0.68} stroke={c} strokeWidth={sw} />
-        <line x1={cx + s * 0.68} y1={cy - s * 0.68} x2={cx - s * 0.68} y2={cy + s * 0.68} stroke={c} strokeWidth={sw} />
-      </>
-    )
-  }
-
-  const cs = s * 0.09
-  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy], i) => {
-    const mx = cx + dx * s * 0.80, my = cy + dy * s * 0.80
-    return <rect key={i} x={mx - cs} y={my - cs} width={cs * 2} height={cs * 2}
-      fill={focal ? bright : dim + 'cc'}
-      transform={`rotate(45,${mx},${my})`} />
+  if (zone === 0) inner = <><line x1={cx-s*.84} y1={cy} x2={cx+s*.84} y2={cy} stroke={c} strokeWidth={sw}/><line x1={cx} y1={cy-s*.84} x2={cx} y2={cy+s*.84} stroke={c} strokeWidth={sw}/></>
+  else if (zone === 1) { const is = s*.52; inner = <rect x={cx-is} y={cy-is} width={is*2} height={is*2} fill="none" stroke={c} strokeWidth={sw}/> }
+  else inner = <><line x1={cx-s*.68} y1={cy-s*.68} x2={cx+s*.68} y2={cy+s*.68} stroke={c} strokeWidth={sw}/><line x1={cx+s*.68} y1={cy-s*.68} x2={cx-s*.68} y2={cy+s*.68} stroke={c} strokeWidth={sw}/></>
+  const cs = s*.09
+  const corners = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([dx,dy],i) => {
+    const mx = cx+dx*s*.80, my = cy+dy*s*.80
+    return <rect key={i} x={mx-cs} y={my-cs} width={cs*2} height={cs*2} fill={focal?bright:dim+'cc'} transform={`rotate(45,${mx},${my})`}/>
   })
-
-  return (
-    <g style={{ transform: `translate(${rep.dx}px, ${rep.dy}px)`, transition: mouse ? T_ACTIVE : T_RELEASE }}>
-      <g transform={`rotate(${rot},${cx},${cy})`}>
-        {frame}{inner}
-        <circle cx={cx} cy={cy} r={s * 0.11} fill={c} />
-        {corners}
-      </g>
-    </g>
-  )
+  return <g style={{transform:`translate(${rep.dx}px,${rep.dy}px)`, transition:mouse?T_ACTIVE:T_RELEASE}}>
+    <g transform={`rotate(${rot},${cx},${cy})`}>{frame}{inner}<circle cx={cx} cy={cy} r={s*.11} fill={c}/>{corners}</g>
+  </g>
 }
 
-// ─── Circle module (family: circle) ──────────────────────────────────────────
-function MCircle({ cx, cy, size, color, bright, dim, rotation, zone, mouse }) {
+function MCircle({cx, cy, size, color, bright, dim, rotation, zone, mouse}) {
   const rep = repulse(cx, cy, mouse)
-  const rot = rotation + rep.str * 7 * (rep.dx >= 0 ? 1 : -1)
-  const focal = zone === 0
-  const s = size * (focal ? 0.70 : 0.60)
-  const c = focal ? bright : color
-  const sw = focal ? 1.0 : 0.72
-
-  const frame = <circle cx={cx} cy={cy} r={s} fill="none" stroke={dim} strokeWidth="0.5" />
-
+  const rot = rotation + rep.str*7*(rep.dx >= 0 ? 1 : -1)
+  const focal = zone === 0, s = size*(focal?0.70:0.60), c = focal?bright:color, sw = focal?1.0:0.72
+  const frame = <circle cx={cx} cy={cy} r={s} fill="none" stroke={dim} strokeWidth="0.5"/>
   let inner
-  if (zone === 0) {
-    inner = (
-      <>
-        <circle cx={cx} cy={cy} r={s * 0.52} fill="none" stroke={c} strokeWidth={sw} />
-        <line x1={cx - s * 0.80} y1={cy} x2={cx + s * 0.80} y2={cy} stroke={c} strokeWidth={sw * 0.55} strokeOpacity="0.45" />
-        <line x1={cx} y1={cy - s * 0.80} x2={cx} y2={cy + s * 0.80} stroke={c} strokeWidth={sw * 0.55} strokeOpacity="0.45" />
-      </>
-    )
-  } else if (zone === 1) {
-    inner = <circle cx={cx} cy={cy} r={s * 0.52} fill="none" stroke={c} strokeWidth={sw} />
-  } else {
-    inner = [0, 1, 2, 3].map(i => {
-      const a = (i / 4) * Math.PI * 2 + Math.PI / 4
-      return <line key={i}
-        x1={cx + Math.cos(a) * s * 0.32} y1={cy + Math.sin(a) * s * 0.32}
-        x2={cx + Math.cos(a) * s * 0.72} y2={cy + Math.sin(a) * s * 0.72}
-        stroke={c} strokeWidth={sw} />
-    })
-  }
-
-  return (
-    <g style={{ transform: `translate(${rep.dx}px, ${rep.dy}px)`, transition: mouse ? T_ACTIVE : T_RELEASE }}>
-      <g transform={`rotate(${rot},${cx},${cy})`}>
-        {frame}{inner}
-        <circle cx={cx} cy={cy} r={s * 0.11} fill={c} />
-      </g>
-    </g>
-  )
+  if (zone === 0) inner = <><circle cx={cx} cy={cy} r={s*.52} fill="none" stroke={c} strokeWidth={sw}/><line x1={cx-s*.80} y1={cy} x2={cx+s*.80} y2={cy} stroke={c} strokeWidth={sw*.55} strokeOpacity="0.45"/><line x1={cx} y1={cy-s*.80} x2={cx} y2={cy+s*.80} stroke={c} strokeWidth={sw*.55} strokeOpacity="0.45"/></>
+  else if (zone === 1) inner = <circle cx={cx} cy={cy} r={s*.52} fill="none" stroke={c} strokeWidth={sw}/>
+  else inner = [0,1,2,3].map(i => { const a = (i/4)*Math.PI*2+Math.PI/4; return <line key={i} x1={cx+Math.cos(a)*s*.32} y1={cy+Math.sin(a)*s*.32} x2={cx+Math.cos(a)*s*.72} y2={cy+Math.sin(a)*s*.72} stroke={c} strokeWidth={sw}/> })
+  return <g style={{transform:`translate(${rep.dx}px,${rep.dy}px)`, transition:mouse?T_ACTIVE:T_RELEASE}}>
+    <g transform={`rotate(${rot},${cx},${cy})`}>{frame}{inner}<circle cx={cx} cy={cy} r={s*.11} fill={c}/></g>
+  </g>
 }
 
-// ─── Radial system ────────────────────────────────────────────────────────────
-function RadialSystem({ pal, densidad, variacion, mouse }) {
-  const rings = Math.max(2, Math.round(densidad * 0.65))
-  const v = variacion / 100
-  const ecc = 0.55 + v * 0.45
+function RadialSystem({pal, densidad, variacion, mouse, grammar=DEFAULT_GRAMMAR}) {
+  const g = {...DEFAULT_GRAMMAR, ...grammar}
+  const rings = Math.max(2, Math.round(densidad*.65)), v = variacion/100
+  const ecc = 0.55+v*.45-(g.verticalBias ?? 0)*0.08
+  const centerScale = 1 + clamp01(g.centralAction) * 0.18
+  const enclosure = clamp01(g.zoneProfile?.body?.expansion ?? 0)
   const els = []
-
-  for (let ring = 1; ring <= rings; ring++) {
-    const rx = (ring / rings) * (W * 0.42)
-    const ry = rx * ecc
-    const n = Math.round(ring * 5.8)
-    const off = v * (Math.PI / n) * ring * 0.8
-    const majorEvery = Math.max(4, Math.round(n / 6))
-
-    els.push(
-      <ellipse key={`re-${ring}`} cx={CX} cy={CY} rx={rx} ry={ry}
-        fill="none" stroke={pal.dim} strokeWidth="0.55" strokeOpacity="0.85" />
-    )
-
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + off
-      const cos = Math.cos(a), sin = Math.sin(a)
-      const px = CX + cos * rx, py = CY + sin * ry
-      const major = i % majorEvery === 0
-      const tickLen = major ? 9 : 4.5
+  for (let ring=1; ring<=rings; ring++) {
+    const regimeWeight = g.compositionRegime === 'radial' ? 1.08 : 1
+    const rx = (ring/rings)*(W*.42)*regimeWeight*(1+enclosure*.08), ry = rx*ecc
+    const n = Math.round(ring*5.8), off = v*(Math.PI/n)*ring*.8, majorEvery = Math.max(4, Math.round(n/6))
+    els.push(<ellipse key={`re-${ring}`} cx={CX} cy={CY} rx={rx} ry={ry} fill="none" stroke={pal.dim} strokeWidth="0.55" strokeOpacity="0.85"/>)
+    for (let i=0; i<n; i++) {
+      const a = (i/n)*Math.PI*2+off, cos = Math.cos(a), sin = Math.sin(a), px = CX+cos*rx, py = CY+sin*ry
+      const major = i%majorEvery === 0, tickLen = major ? 9 : 4.5
       const rep = repulse(px, py, mouse)
-
-      els.push(
-        <g key={`rt-${ring}-${i}`} style={{ transform: `translate(${rep.dx}px, ${rep.dy}px)`, transition: mouse ? T_ACTIVE : T_RELEASE }}>
-          <line x1={px} y1={py} x2={px + cos * tickLen} y2={py + sin * tickLen}
-            stroke={major ? pal.dot : pal.mid} strokeWidth={major ? 0.85 : 0.5} />
-          {major && <circle cx={px + cos * (tickLen + 3.5)} cy={py + sin * (tickLen + 3.5)} r={1.6} fill={pal.dot} />}
-        </g>
-      )
+      els.push(<g key={`rt-${ring}-${i}`} style={{transform:`translate(${rep.dx}px,${rep.dy}px)`, transition:mouse?T_ACTIVE:T_RELEASE}}>
+        <line x1={px} y1={py} x2={px+cos*tickLen} y2={py+sin*tickLen} stroke={major?pal.dot:pal.mid} strokeWidth={major?.85:.5}/>
+        {major && <circle cx={px+cos*(tickLen+3.5)} cy={py+sin*(tickLen+3.5)} r={1.6} fill={pal.dot}/>}
+      </g>)
     }
   }
-
-  // Center anchor — does not move
-  const a1 = 5.5, a2 = 13, a3 = 23, a4 = 34
+  const a1=5.5, a2=13, a3=23, a4=34
   els.push(
-    <circle key="ca4" cx={CX} cy={CY} r={a4} fill="none" stroke={pal.dim} strokeWidth="0.4" strokeOpacity="0.65" />,
-    <circle key="ca3" cx={CX} cy={CY} r={a3} fill="none" stroke={pal.mid} strokeWidth="0.55" />,
-    <circle key="ca2" cx={CX} cy={CY} r={a2} fill="none" stroke={pal.dot} strokeWidth="0.75" />,
-    <line key="cah" x1={CX - a3} y1={CY} x2={CX + a3} y2={CY} stroke={pal.dim} strokeWidth="0.35" strokeOpacity="0.7" />,
-    <line key="cav" x1={CX} y1={CY - a3} x2={CX} y2={CY + a3} stroke={pal.dim} strokeWidth="0.35" strokeOpacity="0.7" />,
-    <circle key="ca1" cx={CX} cy={CY} r={a1} fill={pal.dim} stroke={pal.bright} strokeWidth="0.85" />,
-    <circle key="ca0" cx={CX} cy={CY} r={2.2} fill={pal.bright} />
+    <circle key="ca4" cx={CX} cy={CY} r={a4*centerScale} fill="none" stroke={pal.dim} strokeWidth="0.4" strokeOpacity="0.65"/>,
+    <circle key="ca3" cx={CX} cy={CY} r={a3*centerScale} fill="none" stroke={pal.mid} strokeWidth="0.55"/>,
+    <circle key="ca2" cx={CX} cy={CY} r={a2*centerScale} fill="none" stroke={pal.dot} strokeWidth="0.75"/>,
+    <line key="cah" x1={CX-a3} y1={CY} x2={CX+a3} y2={CY} stroke={pal.dim} strokeWidth="0.35" strokeOpacity="0.7"/>,
+    <line key="cav" x1={CX} y1={CY-a3} x2={CX} y2={CY+a3} stroke={pal.dim} strokeWidth="0.35" strokeOpacity="0.7"/>,
+    <circle key="ca1" cx={CX} cy={CY} r={a1} fill={pal.dim} stroke={pal.bright} strokeWidth="0.85"/>,
+    <circle key="ca0" cx={CX} cy={CY} r={2.2} fill={pal.bright}/>
   )
-
   return <g>{els}</g>
 }
 
-// ─── Orgánico system ──────────────────────────────────────────────────────────
-function OrganicSystem({ points, pal, variacion, mouse, connectionStyle = 'linear' }) {
+function OrganicSystem({points, pal, variacion, mouse, connectionStyle='linear'}) {
   const connections = useMemo(() => {
     const conns = []
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i]
-      const threshold = p.size * 3.2
-      for (let j = i + 1; j < points.length; j++) {
-        const q = points[j]
-        const d = Math.sqrt((q.cx - p.cx) ** 2 + (q.cy - p.cy) ** 2)
-        if (d < threshold + q.size * 1.6)
-          conns.push({ i, j, avgDist: (p.dist + q.dist) / 2 })
+    for (let i=0; i<points.length; i++) {
+      const p = points[i], threshold = p.size*3.2
+      for (let j=i+1; j<points.length; j++) {
+        const q = points[j], d = Math.sqrt((q.cx-p.cx)**2+(q.cy-p.cy)**2)
+        if (d < threshold+q.size*1.6) conns.push({i, j, avgDist:(p.dist+q.dist)/2})
       }
     }
     return conns
   }, [points])
-
-  return (
-    <g>
-      {/* Connection network — endpoints follow repulsion */}
-      {connectionStyle !== 'none' && connections.map(({ i, j, avgDist }) => {
-        const p = points[i], q = points[j]
-        const rp = repulse(p.cx, p.cy, mouse)
-        const rq = repulse(q.cx, q.cy, mouse)
-        const x1 = p.cx + rp.dx, y1 = p.cy + rp.dy
-        const x2 = q.cx + rq.dx, y2 = q.cy + rq.dy
-        const opacity = Math.max(0.06, 0.38 - avgDist * 0.48)
-        const sharedProps = { stroke: pal.mid, strokeWidth: '0.4', strokeOpacity: opacity }
-        if (connectionStyle === 'curved') {
-          const mx = (x1 + x2) / 2 + (y2 - y1) * 0.28
-          const my = (y1 + y2) / 2 - (x2 - x1) * 0.28
-          return <path key={`cn-${i}-${j}`} fill="none" d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} {...sharedProps} />
-        }
-        return <line key={`cn-${i}-${j}`} x1={x1} y1={y1} x2={x2} y2={y2} {...sharedProps} />
-      })}
-
-      {/* Polygon modules */}
-      {points.map(p => {
-        const focal = p.dist < 0.16
-        const sides = focal ? 9 : (p.dist < 0.42 ? 7 : 6)
-        const base = p.size * (focal ? 0.60 : 0.50)
-        const c = focal ? pal.bright : pal.dot
-        const rep = repulse(p.cx, p.cy, mouse)
-        const pts = Array.from({ length: sides }, (_, i) => {
-          const a = (i / sides) * Math.PI * 2
-          const r = base * (1 + Math.sin(p.index * 1.3 + i * 2.1) * variacion * 0.005)
-          return `${p.cx + Math.cos(a) * r},${p.cy + Math.sin(a) * r}`
-        }).join(' ')
-
-        return (
-          <g key={p.index}
-            style={{ transform: `translate(${rep.dx}px, ${rep.dy}px)`, transition: mouse ? T_ACTIVE : T_RELEASE }}>
-            <polygon points={pts}
-              fill={focal ? pal.dim + '80' : pal.dim + '55'}
-              stroke={c} strokeWidth={focal ? 0.85 : 0.6} />
-            <circle cx={p.cx} cy={p.cy} r={base * (focal ? 0.17 : 0.11)} fill={c} opacity="0.9" />
-          </g>
-        )
-      })}
-    </g>
-  )
+  return <g>
+    {connectionStyle !== 'none' && connections.map(({i, j, avgDist}) => {
+      const p = points[i], q = points[j], rp = repulse(p.cx,p.cy,mouse), rq = repulse(q.cx,q.cy,mouse)
+      const x1=p.cx+rp.dx, y1=p.cy+rp.dy, x2=q.cx+rq.dx, y2=q.cy+rq.dy
+      const opacity = Math.max(0.06, 0.38-avgDist*.48), props = {stroke:pal.mid, strokeWidth:'0.4', strokeOpacity:opacity}
+      if (connectionStyle === 'curved') { const mx=(x1+x2)/2+(y2-y1)*.28, my=(y1+y2)/2-(x2-x1)*.28; return <path key={`cn-${i}-${j}`} fill="none" d={`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`} {...props}/> }
+      return <line key={`cn-${i}-${j}`} x1={x1} y1={y1} x2={x2} y2={y2} {...props}/>
+    })}
+    {points.map(p => {
+      const focal = p.dist < .16, sides = focal ? 9 : (p.dist < .42 ? 7 : 6), base = p.size*(focal?.60:.50), c = focal?pal.bright:pal.dot
+      const rep = repulse(p.cx, p.cy, mouse)
+      const pts = Array.from({length:sides}, (_,i) => { const a=(i/sides)*Math.PI*2, r=base*(1+Math.sin(p.index*1.3+i*2.1)*variacion*.005); return `${p.cx+Math.cos(a)*r},${p.cy+Math.sin(a)*r}` }).join(' ')
+      return <g key={p.index} style={{transform:`translate(${rep.dx}px,${rep.dy}px)`, transition:mouse?T_ACTIVE:T_RELEASE}}>
+        <polygon points={pts} fill={focal?pal.dim+'80':pal.dim+'55'} stroke={c} strokeWidth={focal?.85:.6}/>
+        <circle cx={p.cx} cy={p.cy} r={base*(focal?.17:.11)} fill={c} opacity="0.9"/>
+      </g>
+    })}
+  </g>
 }
 
-// ─── Espiral system ───────────────────────────────────────────────────────────
-function EspiralSystem({ points, pal, mouse, connectionStyle = 'linear' }) {
+function EspiralSystem({points, pal, mouse, connectionStyle='linear'}) {
   const ARM_STEP = 8
-  const indexMap = useMemo(() => {
-    const m = {}
-    points.forEach(p => { m[p.index] = p })
-    return m
-  }, [points])
+  const indexMap = useMemo(() => { const m = {}; points.forEach(p => { m[p.index] = p }); return m }, [points])
+  return <g>
+    {connectionStyle !== 'none' && points.map(p => {
+      const prev = indexMap[p.index-ARM_STEP]; if (!prev) return null
+      const rp = repulse(p.cx,p.cy,mouse), rq = repulse(prev.cx,prev.cy,mouse)
+      const avgDist = (p.dist+prev.dist)/2, x1=p.cx+rp.dx, y1=p.cy+rp.dy, x2=prev.cx+rq.dx, y2=prev.cy+rq.dy
+      const opacity = Math.max(0.06, 0.32-avgDist*.38), props = {stroke:pal.mid, strokeWidth:'0.38', strokeOpacity:opacity}
+      if (connectionStyle === 'curved') { const mx=(x1+x2)/2+(y2-y1)*.28, my=(y1+y2)/2-(x2-x1)*.28; return <path key={`arm-${p.index}`} fill="none" d={`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`} {...props}/> }
+      return <line key={`arm-${p.index}`} x1={x1} y1={y1} x2={x2} y2={y2} {...props}/>
+    })}
+    {points.map(p => {
+      const focal = p.dist < .18, s = p.size*(.28+(1-p.dist)*.24), c = focal?pal.bright:pal.dot
+      const angle = p.angle*180/Math.PI+45, rep = repulse(p.cx, p.cy, mouse)
+      return <g key={p.index} style={{transform:`translate(${rep.dx}px,${rep.dy}px)`, transition:mouse?T_ACTIVE:T_RELEASE}}>
+        <g transform={`rotate(${angle},${p.cx},${p.cy})`}>
+          <rect x={p.cx-s} y={p.cy-s} width={s*2} height={s*2} fill={p.dist<.28?pal.dim+'95':pal.dim+'55'} stroke={c} strokeWidth={focal?.75:.55} transform={`rotate(45,${p.cx},${p.cy})`}/>
+          {focal && <circle cx={p.cx} cy={p.cy} r={s*.32} fill={pal.bright} opacity="0.85"/>}
+        </g>
+      </g>
+    })}
+  </g>
+}
 
-  return (
-    <g>
-      {/* Fibonacci arm lines — endpoints follow repulsion */}
-      {connectionStyle !== 'none' && points.map(p => {
-        const prev = indexMap[p.index - ARM_STEP]
-        if (!prev) return null
-        const rp = repulse(p.cx, p.cy, mouse)
-        const rq = repulse(prev.cx, prev.cy, mouse)
-        const avgDist = (p.dist + prev.dist) / 2
-        const x1 = p.cx + rp.dx, y1 = p.cy + rp.dy
-        const x2 = prev.cx + rq.dx, y2 = prev.cy + rq.dy
-        const opacity = Math.max(0.06, 0.32 - avgDist * 0.38)
-        const sharedProps = { stroke: pal.mid, strokeWidth: '0.38', strokeOpacity: opacity }
-        if (connectionStyle === 'curved') {
-          const mx = (x1 + x2) / 2 + (y2 - y1) * 0.28
-          const my = (y1 + y2) / 2 - (x2 - x1) * 0.28
-          return <path key={`arm-${p.index}`} fill="none" d={`M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`} {...sharedProps} />
-        }
-        return <line key={`arm-${p.index}`} x1={x1} y1={y1} x2={x2} y2={y2} {...sharedProps} />
-      })}
+function clamp01(v) { return Math.max(0, Math.min(1, v ?? 0)) }
+function warpDist(dist, centerBias) { return Math.pow(Math.min(dist, .999), centerBias) }
+function smoothStep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0))
+  return t * t * (3 - 2 * t)
+}
+function rotate2(x, z, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle)
+  return {x:x*c-z*s, z:x*s+z*c}
+}
+function smoothMax(a, b, k) {
+  const h = clamp01(0.5 - 0.5 * (b - a) / k)
+  return b * (1 - h) + a * h + k * h * (1 - h)
+}
 
-      {/* Diamond modules */}
-      {points.map(p => {
-        const focal = p.dist < 0.18
-        const s = p.size * (0.28 + (1 - p.dist) * 0.24)
-        const c = focal ? pal.bright : pal.dot
-        const angle = p.angle * 180 / Math.PI + 45
-        const rep = repulse(p.cx, p.cy, mouse)
+function buildSdfFieldFromGrammar(grammar) {
+  const sdfInput = grammarStateToSdfInput(grammar)
+  const sdfParams = translate2DGrammarToSdfParams(sdfInput)
+  const controls = sdfParamsToShaderControls(sdfParams)
+  const n = 2.5
+  const m = 1.8
 
-        return (
-          <g key={p.index}
-            style={{ transform: `translate(${rep.dx}px, ${rep.dy}px)`, transition: mouse ? T_ACTIVE : T_RELEASE }}>
-            <g transform={`rotate(${angle},${p.cx},${p.cy})`}>
-              <rect x={p.cx - s} y={p.cy - s} width={s * 2} height={s * 2}
-                fill={p.dist < 0.28 ? pal.dim + '95' : pal.dim + '55'}
-                stroke={c} strokeWidth={focal ? 0.75 : 0.55}
-                transform={`rotate(45,${p.cx},${p.cy})`} />
-              {focal && <circle cx={p.cx} cy={p.cy} r={s * 0.32} fill={pal.bright} opacity="0.85" />}
-            </g>
-          </g>
-        )
-      })}
-    </g>
+  function deform(p) {
+    const t = clamp01((p.y + 1.05) / 2.1)
+    const scale = 1 - controls.taper * smoothStep(0.2, 0.8, t)
+    const rz = rotate2(p.x * scale, p.z * scale, controls.twist * smoothStep(0, 1, t))
+    return {
+      x: rz.x + controls.bend * t * (1 - t) * 2.1,
+      y: p.y,
+      z: rz.z,
+    }
+  }
+
+  function superellipsoid(p) {
+    const xz = Math.pow(Math.pow(Math.abs(p.x), n) + Math.pow(Math.abs(p.z), n), m / n)
+    const y = Math.pow(Math.abs(p.y), m)
+    return (xz + y - 1) * 0.5
+  }
+
+  function sphere(p, c, radius) {
+    return Math.sqrt((p.x-c.x)**2 + (p.y-c.y)**2 + (p.z-c.z)**2) - radius
+  }
+
+  function sampleNorm(x, y) {
+    const q = deform({x, y, z:0})
+    let d = superellipsoid(q)
+    const c1 = {x:0.48, y:controls.cavityY, z:0.47}
+    const c2 = {x:-0.40, y:-controls.cavityY * 0.45, z:-0.42}
+    const c3 = {x:0.07, y:0.50, z:-0.61}
+    d = smoothMax(d, -sphere(q, c1, controls.cavityRadius), controls.blend)
+    d = smoothMax(d, -sphere(q, c2, controls.cavityRadius * 0.74), controls.blend * 0.82)
+    d = smoothMax(d, -sphere(q, c3, controls.cavityRadius * 0.52), controls.blend * 0.72)
+    return d
+  }
+
+  function sampleScreen(cx, cy) {
+    const scale = Math.min(W, H) * 0.40
+    return sampleNorm((cx - CX) / scale, -(cy - CY) / scale)
+  }
+
+  function gradientScreen(cx, cy) {
+    const e = 2.0
+    const gx = sampleScreen(cx + e, cy) - sampleScreen(cx - e, cy)
+    const gy = sampleScreen(cx, cy + e) - sampleScreen(cx, cy - e)
+    const len = Math.max(0.0001, Math.sqrt(gx*gx + gy*gy))
+    return {x:gx/len, y:gy/len}
+  }
+
+  function curvatureScreen(cx, cy) {
+    const e = 3.0
+    const c = sampleScreen(cx, cy)
+    const lap = sampleScreen(cx + e, cy) + sampleScreen(cx - e, cy) + sampleScreen(cx, cy + e) + sampleScreen(cx, cy - e) - c * 4
+    return Math.max(-1, Math.min(1, lap * 12))
+  }
+
+  return {sampleScreen, gradientScreen, curvatureScreen, controls, sdfParams}
+}
+
+function buildSdfIsoCurvePoints(densidad, variacion, grammar=DEFAULT_GRAMMAR) {
+  const field = buildSdfFieldFromGrammar(grammar)
+  const variation = clamp01(variacion / 100)
+  const behavior = grammar.outputBehavior ?? 'light_structure'
+  const dense = behavior === 'dense_ceremonial'
+  const light = behavior === 'light_structure'
+  const dispersed = behavior === 'dispersed_constellation'
+  const cols = dense ? 54 : dispersed ? 38 : 46
+  const rows = dense ? 38 : dispersed ? 28 : 32
+  const pointBudget = dense ? 260 : dispersed ? 90 : 160
+  const x0 = W * 0.08, x1 = W * 0.92
+  const y0 = H * 0.08, y1 = H * 0.92
+  const dx = (x1 - x0) / (cols - 1)
+  const dy = (y1 - y0) / (rows - 1)
+  const values = Array.from({length:rows}, (_, r) =>
+    Array.from({length:cols}, (_, c) => field.sampleScreen(x0 + c*dx, y0 + r*dy))
   )
-}
+  const behaviorLevelBoost = dense ? 1.55 : dispersed ? 0.62 : 0.92
+  const levelCount = Math.max(dispersed ? 3 : 4, Math.round(densidad * (0.52 + variation * 0.26) * behaviorLevelBoost))
+  const levels = Array.from({length:levelCount}, (_, i) => {
+    const t = levelCount === 1 ? 0 : i / (levelCount - 1)
+    const wave = Math.sin(i * 1.73 + variation * 5.1) * 0.028 * variation
+    const drift = (t - 0.5) * 0.10 * variation
+    const span = dense ? 0.42 : dispersed ? 0.24 : 0.34
+    const start = dense ? -0.27 : dispersed ? -0.12 : -0.22
+    return start + t * span + wave + drift
+  })
+  const pts = []
+  const behaviorSpacing = dense ? -9 : dispersed ? 18 : 3
+  const minSpacing = Math.max(7, 31 - densidad * 1.35 - variation * 9 + behaviorSpacing)
+  let idx = 0
 
-// ─── Spatial layouts ──────────────────────────────────────────────────────────
-// centerBias: 1.0 = neutral (current behavior), >1 = strong center, <1 = flat/peripheral
-function warpDist(dist, centerBias) {
-  return Math.pow(Math.min(dist, 0.999), centerBias)
-}
-
-// ─── compositionRegime warp ───────────────────────────────────────────────────
-// Post-procesa el array de puntos para aplicar la gramática espacial del régimen.
-// Opera sobre posiciones (cx, cy); los demás campos del punto no se alteran.
-//
-// axial    → colapsa cx hacia la espina vertical central (CX), lectura frontal
-// radial   → cuantiza la distancia al centro en anillos discretos
-// banded   → atrae cy hacia los centros de N bandas horizontales
-// clustered→ atrae cada punto hacia el polo de clúster más cercano
-
-function warpByRegime(points, regime) {
-  if (!regime || regime === 'none') return points
-
-  if (regime === 'axial') {
-    const PULL = 0.68  // qué fracción del desplazamiento x se anula
-    return points.map(p => ({
-      ...p,
-      cx: CX + (p.cx - CX) * (1 - PULL),
-    }))
+  const edgePoint = (a, b, va, vb, level) => {
+    const t = Math.abs(vb - va) < 0.00001 ? 0.5 : clamp01((level - va) / (vb - va))
+    return {x:a.x + (b.x-a.x)*t, y:a.y + (b.y-a.y)*t}
   }
 
-  if (regime === 'radial') {
-    const NUM_RINGS = 4
-    const MAX_D = Math.sqrt(CX * CX + CY * CY) * 0.90
-    return points.map(p => {
-      const dx = p.cx - CX, dy = p.cy - CY
-      const d = Math.sqrt(dx * dx + dy * dy)
-      if (d < 10) return p
-      const ring = Math.round((d / MAX_D) * NUM_RINGS)
-      const targetR = (ring / NUM_RINGS) * MAX_D
-      const scale = targetR / d
-      return { ...p, cx: CX + dx * scale, cy: CY + dy * scale }
-    })
-  }
-
-  if (regime === 'banded') {
-    const NUM_BANDS = 4
-    const PULL = 0.72  // qué fracción se mueve hacia el centro de banda
-    const bandH = H / NUM_BANDS
-    return points.map(p => {
-      const band = Math.min(Math.floor(p.cy / bandH), NUM_BANDS - 1)
-      const bandCenter = (band + 0.5) * bandH
-      return { ...p, cy: p.cy * (1 - PULL) + bandCenter * PULL }
-    })
-  }
-
-  if (regime === 'clustered') {
-    const POLES = [
-      { x: CX - W * 0.30, y: CY - H * 0.28 },
-      { x: CX + W * 0.30, y: CY - H * 0.28 },
-      { x: CX - W * 0.28, y: CY + H * 0.28 },
-      { x: CX + W * 0.28, y: CY + H * 0.28 },
-    ]
-    const PULL = 0.64
-    return points.map(p => {
-      let nearest = POLES[0], nearD = Infinity
-      for (const c of POLES) {
-        const d = Math.sqrt((p.cx - c.x) ** 2 + (p.cy - c.y) ** 2)
-        if (d < nearD) { nearD = d; nearest = c }
+  for (let li=0; li<levels.length; li++) {
+    if (pts.length >= pointBudget) break
+    const level = levels[li]
+    const levelPts = []
+    for (let r=0; r<rows-1; r++) for (let c=0; c<cols-1; c++) {
+      const p00 = {x:x0+c*dx, y:y0+r*dy}, p10 = {x:x0+(c+1)*dx, y:y0+r*dy}
+      const p11 = {x:x0+(c+1)*dx, y:y0+(r+1)*dy}, p01 = {x:x0+c*dx, y:y0+(r+1)*dy}
+      const v00 = values[r][c], v10 = values[r][c+1], v11 = values[r+1][c+1], v01 = values[r+1][c]
+      const crosses = []
+      if ((v00-level) * (v10-level) <= 0) crosses.push(edgePoint(p00, p10, v00, v10, level))
+      if ((v10-level) * (v11-level) <= 0) crosses.push(edgePoint(p10, p11, v10, v11, level))
+      if ((v11-level) * (v01-level) <= 0) crosses.push(edgePoint(p11, p01, v11, v01, level))
+      if ((v01-level) * (v00-level) <= 0) crosses.push(edgePoint(p01, p00, v01, v00, level))
+      if (crosses.length >= 2) {
+        const a = crosses[0], b = crosses[1]
+        levelPts.push({x:(a.x+b.x)*0.5, y:(a.y+b.y)*0.5})
       }
-      return {
-        ...p,
-        cx: p.cx + (nearest.x - p.cx) * PULL,
-        cy: p.cy + (nearest.y - p.cy) * PULL,
+    }
+
+    let last = null
+    const phaseSkip = dense ? 0 : Math.max(0, Math.round((dispersed ? 7 : 4) - variation * 4))
+    levelPts.sort((a, b) => Math.atan2(a.y-CY, a.x-CX) - Math.atan2(b.y-CY, b.x-CX))
+    for (let pi=0; pi<levelPts.length; pi++) {
+      if (pts.length >= pointBudget) break
+      const p = levelPts[pi]
+      if (phaseSkip > 0 && ((pi + li) % (phaseSkip + 5) === 0) && (variation > 0.35 || dispersed)) continue
+      const localSpacing = minSpacing * (1 + Math.sin(pi * 0.71 + li * 1.9) * variation * 0.30)
+      if (last && Math.sqrt((p.x-last.x)**2 + (p.y-last.y)**2) < localSpacing) continue
+      const grad = field.gradientScreen(p.x, p.y)
+      const curv = field.curvatureScreen(p.x, p.y)
+      const curvatureWeight = clamp01(Math.abs(curv))
+      const tangentAngle = Math.atan2(grad.y, grad.x) * 180 / Math.PI + 90
+      const centerDist = Math.sqrt((p.x-CX)**2+(p.y-CY)**2)/MAX_R
+      const structuralPulse = Math.sin(pi * 0.53 + li * 2.2) * variation
+      const coreWeight = dense ? Math.max(0, 1 - centerDist * 2.2) * 8 : dispersed ? -centerDist * 1.5 : 0
+      const behaviorSize = dense ? 2.5 : dispersed ? -1.8 : 0
+      const size = 5.5 + behaviorSize + coreWeight + (1-centerDist)*9 + curvatureWeight*(5 + variation*8) + li*0.35 + structuralPulse*2.2
+      const rupture = curv < (-0.08 + variation * 0.03)
+      const radialRupture = dense && centerDist > 0.48 && ((pi + li) % 6 === 0)
+      const constellationPush = dispersed ? 1 + centerDist * 0.22 : 1
+      pts.push({
+        cx: CX + (p.x + grad.x * structuralPulse * 4.5 - CX) * constellationPush,
+        cy: CY + (p.y + grad.y * structuralPulse * 4.5 - CY) * constellationPush,
+        size: (rupture || radialRupture) ? size * (1.18 + variation * 0.42) : size,
+        rotation: tangentAngle + Math.sin(idx * 1.7 + li) * variacion * 0.22 + ((rupture || radialRupture) ? variation * 38 + 18 : 0),
+        angle: tangentAngle * Math.PI / 180,
+        dist: centerDist,
+        zone: dense && centerDist < 0.24 ? 0 : curvatureWeight > 0.42 ? 0 : li < 2 ? 1 : 2,
+        index: idx++,
+        fieldSource: 'sdf-isocurve',
+        outputBehavior: behavior,
+        curvature: curv,
+      })
+      last = p
+    }
+  }
+
+  return pts.length > 0 ? pts : null
+}
+
+function applyStructuralGrammar(points, grammar=DEFAULT_GRAMMAR) {
+  const g = {...DEFAULT_GRAMMAR, ...grammar}
+  const regime    = g.compositionRegime
+  const sym       = clamp01(g.symmetryStrength)
+  const compact   = clamp01(g.compactness)
+  const headBoost = clamp01(g.upperHierarchy)
+  const cranial   = clamp01(g.cranialExpansion)
+  const action    = clamp01(g.centralAction)
+  const baseMass  = clamp01(g.baseMass)
+  const exception = g.exception ?? 'none'
+  const zp        = g.zoneProfile
+
+  // Vertical gravity shift (axial only — radial/clustered ignore it)
+  const shiftedCY = (regime === 'axial' || regime === 'banded')
+    ? CY - (g.verticalBias ?? 0) * H * 0.22
+    : CY
+
+  // Cluster centers for 'clustered' regime — asymmetric by design
+  const clA = { x: CX - W * 0.20, y: shiftedCY - H * 0.14 }
+  const clB = { x: CX + W * 0.18, y: shiftedCY + H * 0.12 }
+  const clC = { x: CX,             y: shiftedCY + H * 0.05 }
+
+  return points.map(p => {
+    const dx   = p.cx - CX
+    const dy   = p.cy - shiftedCY
+    const yNorm  = dy / (H * 0.5)
+    const rawDist = Math.sqrt(dx*dx + dy*dy)
+    const central = Math.max(0, 1 - rawDist / (Math.min(W,H) * 0.42))
+    const head  = Math.max(0, -yNorm)
+    const base  = Math.max(0, yNorm)
+    const side  = Math.abs(dx) / CX
+
+    let cx = p.cx
+    let cy = p.cy
+    let size = p.size
+    let rotation = p.rotation ?? 0
+
+    // ── Regime-specific structural logic ────────────────────────────────────
+    if (regime === 'axial') {
+      // Bilateral compaction toward vertical axis
+      cx = CX + dx * (1 - compact * 0.22)
+      cy = shiftedCY + dy * (1 - compact * 0.12)
+
+      // True bilateral reflection: high sym → near-mirror discipline
+      if (sym > 0.30) {
+        const mirror = (sym - 0.30) / 0.70   // 0..1 as sym → 1
+        cx = CX + Math.sign(dx) * Math.abs(cx - CX) * (1 - mirror * 0.45)
+        rotation *= (1 - sym * 0.62)
       }
-    })
-  }
 
-  return points
-}
+      // Head zone: size, upward pull, cranial spread
+      if (head > 0) {
+        const zoneSize = zp?.head?.size_boost ?? 0
+        const cohesion = zp?.head?.coherence  ?? 0
+        size *= 1 + head * (headBoost * 0.65 + zoneSize * 0.25)
+        cx    = CX + (cx - CX) * (1 + head * cranial * 0.42)
+        cy   -= head * (headBoost * 18 + zoneSize * 8)
+        if (cohesion > 0.3) cx = CX + (cx - CX) * (1 - head * cohesion * 0.18)
+      }
 
-// ─── Figure-shape post-processor ─────────────────────────────────────────────
-// Applies compactness and bilateral symmetry after all regime/bias warping.
-// shiftedCY: the vertical gravity center used in this build pass.
-function applyFigureShape(pts, shiftedCY, compactness, symmetry) {
-  let result = pts
-  if (compactness > 0.05) {
-    const scale = 1 - compactness * 0.60
-    result = result.map(p => ({
-      ...p,
-      cx: CX        + (p.cx - CX)        * scale,
-      cy: shiftedCY + (p.cy - shiftedCY) * scale,
-    }))
-  }
-  if (symmetry === 'bilateral') {
-    result = result.map(p => ({
-      ...p,
-      cx: CX + Math.abs(p.cx - CX) * (p.index % 2 === 0 ? 1 : -1),
-    }))
-  }
-  return result
-}
+      // Base zone: mass pull downward, size growth
+      if (base > 0) {
+        const stability = zp?.base?.stability ?? 0
+        const baseMult  = zp?.base?.mass      ?? 0
+        size *= 1 + base * (baseMass * 0.50 + stability * 0.15 + baseMult * 0.12)
+        cy   += base * baseMass * 12
+      }
 
-// ─── Ornament post-processor ──────────────────────────────────────────────────
-// Final pass: boosts module sizes based on ornamental zone.
-// Runs AFTER all structural and positional transforms are complete.
-function applyOrnament(pts, ornament_distribution) {
-  if (!ornament_distribution || ornament_distribution === 'none') return pts
-  return pts.map(p => {
-    let { size } = p
-    const yNorm = (p.cy - CY) / (H * 0.5)
-    if (ornament_distribution === 'peripheral' && p.dist > 0.50)
-      size *= (1 + Math.min(1, (p.dist - 0.50) / 0.40) * 1.8)
-    else if (ornament_distribution === 'central' && p.dist < 0.28)
-      size *= (1 + Math.min(1, (0.28 - p.dist) / 0.28) * 2.0)
-    else if (ornament_distribution === 'zonal')
-      size *= (1 + Math.abs(Math.sin(yNorm * Math.PI * 2.2)) * 0.8)
-    return { ...p, size }
+      // Mediation zone: central band activation
+      const medAct = zp?.mediation?.activation ?? 0
+      const medSz  = zp?.mediation?.size_boost ?? 0
+      if (Math.abs(yNorm) < 0.28 && (medAct > 0.25 || action > 0.25)) {
+        const proximity = 1 - Math.abs(yNorm) / 0.28
+        size *= 1 + proximity * (medAct * 0.32 + action * 0.28 + medSz * 0.18)
+      }
+
+      // Ornament distribution
+      if (g.ornamentDistribution === 'peripheral') {
+        size *= 1 + Math.max(0, side - 0.48) * 0.55
+      } else if (g.ornamentDistribution === 'central') {
+        size *= 1 + central * 0.40
+      } else if (g.ornamentDistribution === 'zonal') {
+        size *= 1 + Math.max(0, 1 - Math.abs(yNorm * 2.4)) * 0.30
+      }
+
+    } else if (regime === 'radial') {
+      // Pure concentric logic — no vertical bias, no bilateral symmetry
+      const distNorm = rawDist / (Math.min(W,H) * 0.50)
+      const enclosure = clamp01(zp?.body?.expansion ?? 0)
+
+      // Pull toward center proportional to centerBias
+      const pull = clamp01((g.centerBias ?? 1) * 0.30 - 0.15)
+      cx = CX + dx * (1 - pull * 0.30)
+      cy = CY + (p.cy - CY) * (1 - pull * 0.30)
+
+      // Size: large at center, decays outward; action amplifies core
+      size *= Math.max(0.22, 1 - distNorm * 0.55) * (1 + central * action * 0.50)
+
+      // Protective enclosure: outer ring contracts inward
+      if (distNorm > 0.65 && enclosure > 0.25) {
+        cx = CX + dx * (1 - enclosure * 0.18)
+        cy = CY + (cy - CY) * (1 - enclosure * 0.18)
+        size *= 1 + enclosure * 0.22
+      }
+
+      // Cranial expansion: stretches upper half outward (if regime has head emphasis)
+      if (headBoost > 0.3 && p.cy < CY) {
+        size *= 1 + (1 - distNorm) * headBoost * 0.35
+      }
+
+    } else if (regime === 'banded') {
+      // Horizontal stratification — points cluster to band centers
+      cx = CX + dx * (1 - compact * 0.12)
+
+      const bandCount  = Math.max(3, Math.round(3 + compact * 3))
+      const yRaw       = Math.max(0, Math.min(1, p.cy / H))
+      const bandIdx    = Math.floor(yRaw * bandCount)
+      const bandCY     = ((bandIdx + 0.5) / bandCount) * H
+      const sharpness  = clamp01(zp?.transitions?.sharpness ?? 0.3)
+
+      // Pull cy toward band center — sharpness controls how tight bands are
+      cy = bandCY + (p.cy - bandCY) * (1 - sharpness * 0.55)
+
+      // Alternating bands: even = dominant, odd = subordinate
+      const dominant    = bandIdx % 2 === 0
+      const bandStrength = 0.25 + compact * 0.45
+
+      if (dominant) {
+        size *= 1 + bandStrength * 0.42
+      } else {
+        size *= 1 - bandStrength * 0.30
+        // Subordinate bands: regularize x (column alignment)
+        const colCount  = 8
+        const xNorm     = p.cx / W
+        const nearestX  = (Math.round(xNorm * colCount) + 0.5) / colCount * W
+        cx = nearestX + dx * 0.10
+      }
+
+      // Mediation zone tension: rotation variance in central band
+      const medTension = zp?.mediation?.tension ?? 0
+      const medAct     = zp?.mediation?.activation ?? 0
+      if (Math.abs(yNorm) < 0.22) {
+        const proximity = 1 - Math.abs(yNorm) / 0.22
+        size     *= 1 + proximity * medAct * 0.38
+        rotation += medTension * Math.sin(p.index * 0.85) * 16
+      }
+
+      // Head zone still affects size in top bands
+      if (head > 0) {
+        size *= 1 + head * headBoost * 0.40
+      }
+
+    } else if (regime === 'clustered') {
+      // Multiple gravitational centers — asymmetric masses
+      const dA = Math.sqrt((p.cx - clA.x)**2 + (p.cy - clA.y)**2)
+      const dB = Math.sqrt((p.cx - clB.x)**2 + (p.cy - clB.y)**2)
+      const dC = Math.sqrt((p.cx - clC.x)**2 + (p.cy - clC.y)**2)
+
+      // Weight toward nearest cluster (soft gravity)
+      const inv = (d) => 1 / (1 + d * 0.012)
+      const wA = inv(dA), wB = inv(dB), wC = inv(dC) * (0.3 + action * 0.7)
+      const wTotal = wA + wB + wC
+      const targX = (clA.x * wA + clB.x * wB + clC.x * wC) / wTotal
+      const targY = (clA.y * wA + clB.y * wB + clC.y * wC) / wTotal
+
+      const pull = compact * 0.32
+      cx = p.cx + (targX - p.cx) * pull
+      cy = p.cy + (targY - p.cy) * pull
+
+      // Size: peak at cluster centers, minimal in between
+      const nearestD = Math.min(dA, dB, dC)
+      const clusterRadius = Math.min(W, H) * 0.26
+      const clusterNorm = Math.min(1, nearestD / clusterRadius)
+      size *= Math.max(0.22, 1 - clusterNorm * 0.62) * (1 + action * central * 0.40)
+
+      // Body texture: rotation variance in inter-cluster gaps
+      const texture = zp?.body?.texture ?? 0
+      if (clusterNorm > 0.45 && texture > 0.25) {
+        rotation += texture * Math.sin(p.index * 1.5) * 22
+      }
+    }
+
+    // ── Exception rules — structural deviation applied last ──────────────────
+    if (exception === 'ruptura') {
+      // Mediation zone breaks the rule: oversized + rotated, creates a fault line
+      if (Math.abs(yNorm) < 0.20) {
+        const proximity = 1 - Math.abs(yNorm) / 0.20
+        size     *= 1 + proximity * 0.90
+        rotation += proximity * 45
+      }
+    } else if (exception === 'erosion') {
+      // Peripheral and outer elements decay — structure fades at edges
+      if (side > 0.58) size *= Math.max(0.20, 1 - (side - 0.58) * 1.40)
+      if (base > 0.65)  size *= Math.max(0.20, 1 - (base - 0.65) * 1.20)
+    } else if (exception === 'inversion') {
+      // Periphery dominates, center recedes
+      const distNorm = rawDist / MAX_R
+      size *= 0.28 + distNorm * 1.30
+    } else if (exception === 'mutación') {
+      // ~20% of elements deviate: rotation + scale (genetic deviation)
+      if (p.index % 5 === 0) {
+        rotation += 90
+        size     *= 1.35
+        cx        = CX + (cx - CX) * 1.08
+        cy        = shiftedCY + (cy - shiftedCY) * 1.08
+      }
+    }
+
+    const dist = Math.sqrt((cx-CX)**2+(cy-CY)**2)/MAX_R
+    return {...p, cx, cy, size, rotation, dist, yNorm}
   })
 }
 
-// ─── Zone weight helper ───────────────────────────────────────────────────────
-// Pertenencia suave a una zona: 1.0 en el centro, 0.0 en el borde.
-// sharpness 0 = cuadrática (muy suave), 1 = lineal (corte nítido)
-function zoneWeight(yNorm, center, halfWidth, sharpness) {
-  const dist = Math.abs(yNorm - center) / halfWidth
-  if (dist >= 1) return 0
-  const soft = 1 - dist * dist
-  const hard = 1 - dist
-  return soft * (1 - sharpness) + hard * sharpness
+function buildPoints(forma, densidad, variacion, grammar=DEFAULT_GRAMMAR) {
+  const pts = buildSdfIsoCurvePoints(densidad, variacion, grammar)
+  return pts ? applyStructuralGrammar(pts, grammar) : []
 }
 
-// ─── Zonal structure post-processor ──────────────────────────────────────────
-// Último paso del pipeline: aplica modificadores semánticos por zona sobre el
-// array de puntos ya procesado por todos los transforms estructurales.
-//
-// ZONAS CANÓNICAS (yNorm relativo a shiftedCY, H=420):
-//   head      → centro en yNorm ≈ -0.55, halfWidth 0.30   (top ~30%)
-//   mediation → centro en yNorm ≈  0.00, halfWidth 0.20   (banda central)
-//   base      → centro en yNorm ≈ +0.62, halfWidth 0.28   (bottom ~25%)
-//
-// EFECTOS POR ZONA:
-//   head.size_boost  → amplifica módulos de la cabeza (autoridad cefálica)
-//   head.coherence   → atrae cx hacia CX (lectura axial de la cabeza)
-//   head.expansion   → expande lateralmente (exhibición de rango)
-//   mediation.activation + mediation.size_boost → marca el mediador central
-//   mediation.tension → perturbación posicional localizada en la transición
-//   base.mass        → amplifica módulos de la base (estabilidad y peso)
-//   base.stability   → atrae cx hacia CX (base anclada al eje)
-
-function applyZonalStructure(pts, zp, shiftedCY) {
-  if (!zp) return pts
-  const sh = zp.transitions?.sharpness ?? 0.35
-
-  return pts.map(p => {
-    const yNorm = (p.cy - shiftedCY) / (H * 0.5)
-    let { cx, cy, size } = p
-
-    // ── HEAD (top, yNorm ≈ -0.55) ─────────────────────────────────────────────
-    const wH = zoneWeight(yNorm, -0.55, 0.30, sh)
-    if (wH > 0.03 && zp.head) {
-      const h = zp.head
-      if ((h.size_boost ?? 0) > 0)
-        size *= (1 + wH * h.size_boost * 0.88)
-      if ((h.coherence ?? 0) > 0.05)
-        cx = CX + (cx - CX) * (1 - wH * h.coherence * 0.52)
-      if ((h.expansion ?? 0) > 0.05)
-        cx = CX + (cx - CX) * (1 + wH * h.expansion * 0.58)
-    }
-
-    // ── MEDIATION (center band, yNorm ≈ 0.00) ────────────────────────────────
-    const wM = zoneWeight(yNorm, 0.02, 0.20, sh)
-    if (wM > 0.03 && zp.mediation) {
-      const m = zp.mediation
-      if ((m.activation ?? 0) > 0.05)
-        size *= (1 + wM * m.activation * 0.72)
-      if ((m.size_boost ?? 0) > 0.05)
-        size *= (1 + wM * m.size_boost * 0.55)
-      if ((m.tension ?? 0) > 0.10) {
-        const perturb = wM * m.tension * 9
-        const ph = p.index * 2.71828
-        cx += Math.sin(ph) * perturb
-        cy += Math.cos(ph * 1.37) * perturb
-      }
-    }
-
-    // ── BASE (bottom, yNorm ≈ +0.62) ─────────────────────────────────────────
-    const wB = zoneWeight(yNorm, 0.62, 0.28, sh)
-    if (wB > 0.03 && zp.base) {
-      const b = zp.base
-      if ((b.mass ?? 0) > 0.05)
-        size *= (1 + wB * b.mass * 0.82)
-      if ((b.stability ?? 0) > 0.05)
-        cx = CX + (cx - CX) * (1 - wB * b.stability * 0.50)
-    }
-
-    return { ...p, cx, cy, size }
-  })
+function RenderForma({forma, points, pal, variacion, densidad, mouse, connectionStyle, moduleFamily='rect', grammar=DEFAULT_GRAMMAR}) {
+  if (!points.length) return null
+  if (forma === 'Orgánico') return <OrganicSystem points={points} pal={pal} variacion={variacion} mouse={mouse} connectionStyle={connectionStyle}/>
+  if (forma === 'Espiral') return <EspiralSystem points={points} pal={pal} mouse={mouse} connectionStyle={connectionStyle}/>
+  const Modulo = (forma === 'Radial' || moduleFamily === 'circle') ? MCircle : MReticula
+  return <>{points.map(p => <Modulo key={p.index} cx={p.cx} cy={p.cy} size={p.size} color={pal.dot} bright={pal.bright} dim={pal.dim} rotation={p.rotation??0} zone={p.zone??2} mouse={mouse}/>)}</>
 }
 
-function buildPoints(forma, densidad, variacion, centerBias = 1.0, regime = 'axial', verticalBias = 0, compactness = 0, symmetry = 'free',
-  upper_hierarchy = 0, cranial_expansion = 0, central_action = 0, base_mass = 0, symmetry_strength = 0, ornament_distribution = 'none', zone_profile = null) {
-  const v = variacion / 100
-  const shiftedCY = CY - verticalBias * H * 0.28
-  const distV = (px, py) => Math.sqrt((px - CX) ** 2 + (py - shiftedCY) ** 2) / MAX_R
-
-  // ── Structural size (PRIMARY) ────────────────────────────────────────────────
-  // upper_hierarchy / central_action / base_mass define sizes before the mode runs.
-  // Returns null when no structural param is active → mode sizing takes over.
-  const hasStructure = upper_hierarchy > 0 || central_action > 0 || base_mass > 0
-  const structuralBase = (cx, cy, rawDist, baseUnit) => {
-    if (!hasStructure) return null
-    const yNorm = (cy - shiftedCY) / (H * 0.50)
-    let size = baseUnit * 0.45                                             // neutral base
-    if (upper_hierarchy > 0 && yNorm < 0)
-      size += upper_hierarchy * Math.max(0, -yNorm) * baseUnit * 2.5      // top grows
-    if (base_mass > 0 && yNorm > 0)
-      size += base_mass      * Math.max(0, yNorm)  * baseUnit * 2.2      // bottom grows
-    if (central_action > 0)
-      size += central_action * Math.max(0, 1 - rawDist * 3.0) * baseUnit * 3.5  // focal burst
-    size *= (0.80 + warpDist(rawDist, centerBias) * 0.40)                 // center_bias ±20%
-    return size
-  }
-
-  // ── Position transforms (BEFORE regime) ─────────────────────────────────────
-  // cranial_expansion spreads the upper zone outward.
-  // symmetry_strength applies graduated bilateral mirror.
-  // Both must run before warpByRegime so the regime operates on structural positions.
-  const applyEarlyStructure = (pts) => {
-    if (!cranial_expansion && !symmetry_strength) return pts
-    return pts.map(p => {
-      const yNorm = (p.cy - shiftedCY) / (H * 0.50)
-      let { cx } = p
-      if (cranial_expansion > 0 && yNorm < -0.15) {
-        const t = Math.min(1, (-yNorm - 0.15) / 0.45)
-        cx = CX + (cx - CX) * (1 + cranial_expansion * t * 1.0)
-      }
-      if (symmetry_strength > 0) {
-        const mirrorCx = CX + Math.abs(cx - CX) * (p.index % 2 === 0 ? 1 : -1)
-        cx = cx * (1 - symmetry_strength) + mirrorCx * symmetry_strength
-      }
-      return { ...p, cx }
-    })
-  }
-
-  if (forma === 'Retícula') {
-    const cols = densidad + 2
-    const rows = Math.round(cols * 0.75)
-    const cw = W / cols, ch = H / rows
-    const wAmp = variacion * 0.052
-    const pts = []
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c
-        const bx = cw * (c + 0.5), by = ch * (r + 0.5)
-        const wx = Math.sin((r / rows) * Math.PI * 2 + v * Math.PI) * wAmp
-        const wy = Math.sin((c / cols) * Math.PI * 2 + v * Math.PI * 1.3) * wAmp
-        const dist     = distV(bx, by)
-        const wd       = warpDist(dist, centerBias)
-        const zone     = wd < 0.2 ? 0 : wd < 0.5 ? 1 : 2
-        const baseUnit = Math.min(cw, ch)
-        const size     = structuralBase(bx, by, dist, baseUnit) ?? baseUnit * (0.22 + (1 - wd) * 0.38)
-        pts.push({
-          cx: bx + wx, cy: by + wy, size,
-          rotation: Math.sin(i * 3.1) * variacion * 0.12,
-          dist: wd, zone, index: i,
-        })
+// ─── SDF Debug Overlay ────────────────────────────────────────────────────────
+// Toggle with D key. Shows: SDF heat map (surface = bright band) + tangent lines per point.
+const SDF_DEBUG_HEAT_RES = 32
+function SdfDebugLayer({points, grammar, pal}) {
+  const field = useMemo(() => buildSdfFieldFromGrammar(grammar), [grammar])
+  const heatCells = useMemo(() => {
+    const out = []
+    for (let r = 0; r < SDF_DEBUG_HEAT_RES; r++) {
+      for (let c = 0; c < SDF_DEBUG_HEAT_RES; c++) {
+        const x = (c + 0.5) / SDF_DEBUG_HEAT_RES * W
+        const y = (r + 0.5) / SDF_DEBUG_HEAT_RES * H
+        const d = field.sampleScreen(x, y)
+        out.push({x, y, d, i: r * SDF_DEBUG_HEAT_RES + c})
       }
     }
-    const warped = warpByRegime(applyEarlyStructure(pts), regime)
-    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
-    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
-  }
-
-  if (forma === 'Radial') {
-    const rings = Math.max(2, Math.round(densidad * 0.65))
-    const ecc = 0.55 + v * 0.45
-    const pts = [{ cx: CX, cy: CY, size: 16, dist: 0, index: 0 }]
-    let idx = 1
-    for (let ring = 1; ring <= rings; ring++) {
-      const n = Math.round(ring * 5.8)
-      const rx = (ring / rings) * (W * 0.42)
-      const ry = rx * ecc
-      const off = v * (Math.PI / n) * ring * 0.8
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + off
-        const cx = CX + Math.cos(a) * rx, cy = CY + Math.sin(a) * ry
-        const dist = distV(cx, cy)
-        const wd   = warpDist(dist, centerBias)
-        const size = structuralBase(cx, cy, dist, 13) ?? (7 + (ring / rings) * 6)
-        pts.push({ cx, cy, size, dist: wd, index: idx++ })
-      }
-    }
-    const warped = warpByRegime(applyEarlyStructure(pts), regime)
-    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
-    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
-  }
-
-  if (forma === 'Orgánico') {
-    const cols = densidad + 2
-    const rows = Math.round(cols * 0.75)
-    const cw = W / cols, ch = H / rows
-    const jAmp = variacion * 0.092
-    const pts = []
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c
-        const hx = (r % 2) * cw * 0.5
-        const bx = cw * (c + 0.5) + hx, by = ch * (r + 0.5)
-        const dist     = distV(bx, by)
-        const wd       = warpDist(dist, centerBias)
-        const j        = jAmp * (0.35 + wd * 0.65)
-        const baseUnit = Math.min(cw, ch)
-        const size     = structuralBase(bx, by, dist, baseUnit) ?? baseUnit * (0.38 + (1 - wd) * 0.20)
-        pts.push({
-          cx: bx + Math.sin(i * 1.9) * j, cy: by + Math.cos(i * 2.3) * j,
-          size, dist: wd, index: i,
-        })
-      }
-    }
-    const warped = warpByRegime(applyEarlyStructure(pts), regime)
-    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
-    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
-  }
-
-  if (forma === 'Espiral') {
-    const GOLDEN = 137.508 * Math.PI / 180
-    const tight = 0.017 + (1 - v) * 0.009
-    const count = Math.round((densidad + 2) * (densidad + 2) * 2.5)
-    const pts = []
-    for (let i = 0; i < count; i++) {
-      const r = Math.sqrt(i + 1) * Math.min(W, H) * tight
-      const theta = i * GOLDEN
-      const cx = CX + Math.cos(theta) * r, cy = CY + Math.sin(theta) * r
-      if (cx < 5 || cx > W - 5 || cy < 5 || cy > H - 5) continue
-      const dist = distV(cx, cy)
-      const wd   = warpDist(dist, centerBias)
-      const size = structuralBase(cx, cy, dist, 12) ?? (3.5 + (1 - wd) * 9)
-      pts.push({ cx, cy, angle: theta, size, dist: wd, index: i })
-    }
-    const warped = warpByRegime(applyEarlyStructure(pts), regime)
-    const shaped = applyFigureShape(warped, shiftedCY, compactness, symmetry)
-    return applyZonalStructure(applyOrnament(shaped, ornament_distribution), zone_profile, shiftedCY)
-  }
-
-  return []
+    return out
+  }, [field])
+  const cw = W / SDF_DEBUG_HEAT_RES, ch = H / SDF_DEBUG_HEAT_RES
+  return <g>
+    {heatCells.map(({x, y, d, i}) => {
+      const near = Math.abs(d) < 0.045
+      const inside = d < 0 && !near
+      const op = near ? 0.28 : inside ? 0.07 : 0
+      if (op === 0) return null
+      return <rect key={i} x={x - cw/2} y={y - ch/2} width={cw} height={ch}
+        fill={near ? pal.bright : pal.echo} fillOpacity={op}/>
+    })}
+    {points.map(p => {
+      const len = 5 + p.size * 0.28
+      const rad = (p.rotation ?? 0) * Math.PI / 180
+      const tx = Math.cos(rad) * len, ty = Math.sin(rad) * len
+      const col = p.zone === 0 ? pal.bright : p.zone === 1 ? pal.dot : pal.mid
+      return <g key={`dbg-${p.index}`}>
+        <line x1={p.cx - tx * 0.45} y1={p.cy - ty * 0.45} x2={p.cx + tx} y2={p.cy + ty}
+          stroke={col} strokeWidth="0.75" strokeOpacity="0.65"/>
+        <circle cx={p.cx} cy={p.cy} r={1.8} fill={col} fillOpacity="0.9"/>
+      </g>
+    })}
+  </g>
 }
 
-// ─── Unified renderer ─────────────────────────────────────────────────────────
-function RenderForma({ forma, points, pal, variacion, densidad, mouse, connectionStyle, moduleFamily = 'rect' }) {
-  if (forma === 'Radial')
-    return <RadialSystem pal={pal} densidad={densidad} variacion={variacion} mouse={mouse} />
-  if (forma === 'Orgánico')
-    return <OrganicSystem points={points} pal={pal} variacion={variacion} mouse={mouse} connectionStyle={connectionStyle} />
-  if (forma === 'Espiral')
-    return <EspiralSystem points={points} pal={pal} mouse={mouse} connectionStyle={connectionStyle} />
-  const Modulo = moduleFamily === 'circle' ? MCircle : MReticula
-  const reticulaConnections = useMemo(() => {
-    if (connectionStyle === 'linear') return []
-    const conns = []
-    for (let i = 0; i < points.length; i++) {
-      for (let j = i + 1; j < points.length; j++) {
-        const p = points[i], q = points[j]
-        const d = Math.sqrt((q.cx - p.cx) ** 2 + (q.cy - p.cy) ** 2)
-        if (d < (p.size + q.size) * 1.8)
-          conns.push({ i, j, d, avgDist: (p.dist + q.dist) / 2 })
-      }
-    }
-    return conns
-  }, [points, connectionStyle])
-
-  return (
-    <>
-      {connectionStyle !== 'none' && reticulaConnections.map(({ i, j, avgDist }) => {
-        const p = points[i], q = points[j]
-        const opacity = Math.max(0.04, 0.28 - avgDist * 0.36)
-        if (connectionStyle === 'curved') {
-          const mx = (p.cx + q.cx) / 2 + (q.cy - p.cy) * 0.22
-          const my = (p.cy + q.cy) / 2 - (q.cx - p.cx) * 0.22
-          return <path key={`rc-${i}-${j}`} fill="none"
-            d={`M ${p.cx} ${p.cy} Q ${mx} ${my} ${q.cx} ${q.cy}`}
-            stroke={pal.mid} strokeWidth="0.35" strokeOpacity={opacity} />
-        }
-        return null
-      })}
-      {points.map(p => (
-        <Modulo key={p.index}
-          cx={p.cx} cy={p.cy} size={p.size}
-          color={pal.dot} bright={pal.bright} dim={pal.dim}
-          rotation={p.rotation ?? 0} zone={p.zone ?? 2} mouse={mouse} />
-      ))}
-    </>
-  )
-}
-
-// ─── Visual engine ────────────────────────────────────────────────────────────
-function GridPreview({ forma, densidad, variacion, paleta, svgRef, centerBias = 1.0, connectionStyle = 'linear', moduleFamily = 'rect', compositionRegime = 'axial', verticalBias = 0, compactness = 0, symmetry = 'free', upper_hierarchy = 0, cranial_expansion = 0, central_action = 0, base_mass = 0, symmetry_strength = 0, ornament_distribution = 'none', zone_profile = null }) {
+function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyle='linear', moduleFamily='rect', grammar=DEFAULT_GRAMMAR}) {
   const pal = PALETAS[paleta]
-
-  // Morph transition
   const [prevForma, setPrevForma] = useState(null)
   const prevFormaRef = useRef(forma)
-
   useEffect(() => {
     if (forma === prevFormaRef.current) return
-    const old = prevFormaRef.current
-    prevFormaRef.current = forma
-    setPrevForma(old)
-    const t = setTimeout(() => setPrevForma(null), 860)
-    return () => clearTimeout(t)
+    const old = prevFormaRef.current; prevFormaRef.current = forma; setPrevForma(old)
+    const t = setTimeout(() => setPrevForma(null), 860); return () => clearTimeout(t)
   }, [forma])
-
-  // Mouse interaction
   const [mousePos, setMousePos] = useState(null)
-
-  const handleMouseMove = useCallback((e) => {
-    const svg = svgRef.current
-    if (!svg) return
+  const pendingMouseRef = useRef(null)
+  const mouseRafRef = useRef(null)
+  const lastMouseRef = useRef(null)
+  const [debugSdf, setDebugSdf] = useState(false)
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'd' || e.key === 'D') setDebugSdf(v => !v) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const handleMouseMove = useCallback(e => {
+    const svg = svgRef.current; if (!svg) return
     const rect = svg.getBoundingClientRect()
-    setMousePos({
-      x: ((e.clientX - rect.left) / rect.width) * W,
-      y: ((e.clientY - rect.top) / rect.height) * H,
+    const next = {x:((e.clientX-rect.left)/rect.width)*W, y:((e.clientY-rect.top)/rect.height)*H}
+    const last = lastMouseRef.current
+    if (last && Math.abs(next.x-last.x) < 4 && Math.abs(next.y-last.y) < 4) return
+    pendingMouseRef.current = next
+    if (mouseRafRef.current) return
+    mouseRafRef.current = requestAnimationFrame(() => {
+      mouseRafRef.current = null
+      lastMouseRef.current = pendingMouseRef.current
+      setMousePos(pendingMouseRef.current)
     })
   }, [])
-
-  const handleMouseLeave = useCallback(() => setMousePos(null), [])
-
-  const activePoints = useMemo(
-    () => buildPoints(forma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile),
-    [forma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile]
-  )
-  const prevPoints = useMemo(
-    () => prevForma ? buildPoints(prevForma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile) : [],
-    [prevForma, densidad, variacion, centerBias, compositionRegime, verticalBias, compactness, symmetry, upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution, zone_profile]
-  )
-
+  const handleMouseLeave = useCallback(() => {
+    if (mouseRafRef.current) cancelAnimationFrame(mouseRafRef.current)
+    mouseRafRef.current = null
+    pendingMouseRef.current = null
+    lastMouseRef.current = null
+    setMousePos(null)
+  }, [])
+  useEffect(() => () => {
+    if (mouseRafRef.current) cancelAnimationFrame(mouseRafRef.current)
+  }, [])
+  const activePoints = useMemo(() => buildPoints(forma, densidad, variacion, grammar), [forma, densidad, variacion, grammar])
+  const prevPoints = useMemo(() => prevForma ? buildPoints(prevForma, densidad, variacion, grammar) : [], [prevForma, densidad, variacion, grammar])
   const morphOrigin = `${CX}px ${CY}px`
-
   return (
-    <svg
-      ref={svgRef}
-      viewBox={`0 0 ${W} ${H}`}
-      className="w-full h-full cursor-crosshair"
-      style={{ background: pal.bg }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-    >
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{width:'100%',height:'100%',cursor:'crosshair',display:'block',background:pal.bg}}
+      onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave}>
       <defs>
         <radialGradient id="vig" cx="50%" cy="50%" r="62%">
-          <stop offset="25%" stopColor={pal.bg} stopOpacity="0" />
-          <stop offset="100%" stopColor={pal.bg} stopOpacity="0.74" />
+          <stop offset="25%" stopColor={pal.bg} stopOpacity="0"/>
+          <stop offset="100%" stopColor={pal.bg} stopOpacity="0.74"/>
         </radialGradient>
       </defs>
-
-      {/* Layer 1 — background (static, does not breathe or react) */}
-      <BackgroundLayer pal={pal} />
-
-      {/* Breathing wrapper */}
-      <g style={{ animation: 'breathe 14s ease-in-out infinite', transformOrigin: morphOrigin }}>
-
-        {/* Layer 2 — echo halos */}
-        {prevForma && (
-          <g key={`ep-${prevForma}`} style={{ animation: 'morphOut 860ms ease forwards', transformOrigin: morphOrigin }}>
-            <EchoLayer points={prevPoints} pal={pal} mouse={null} />
-          </g>
-        )}
-        <g key={`ea-${forma}`} style={{ animation: 'morphIn 860ms ease forwards', transformOrigin: morphOrigin }}>
-          <EchoLayer points={activePoints} pal={pal} mouse={mousePos} />
-        </g>
-
-        {/* Layer 3 — modules */}
-        {prevForma && (
-          <g key={`mp-${prevForma}`} style={{ animation: 'morphOut 860ms ease forwards', transformOrigin: morphOrigin }}>
-            <RenderForma forma={prevForma} points={prevPoints} pal={pal}
-              variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} />
-          </g>
-        )}
-        <g key={`ma-${forma}`} style={{ animation: 'morphIn 860ms ease forwards', transformOrigin: morphOrigin }}>
-          <RenderForma forma={forma} points={activePoints} pal={pal}
-            variacion={variacion} densidad={densidad} mouse={mousePos} connectionStyle={connectionStyle} moduleFamily={moduleFamily} />
-        </g>
-
+      <BackgroundLayer pal={pal}/>
+      {debugSdf && <SdfDebugLayer points={activePoints} grammar={grammar} pal={pal}/>}
+      <g style={{animation:'breathe 14s ease-in-out infinite', transformOrigin:morphOrigin}}>
+        {prevForma && <g key={`ep-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={prevPoints} pal={pal} mouse={null}/></g>}
+        <g key={`ea-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={activePoints} pal={pal} mouse={mousePos}/></g>
+        {prevForma && <g key={`mp-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={prevForma} points={prevPoints} pal={pal} variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>}
+        <g key={`ma-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={forma} points={activePoints} pal={pal} variacion={variacion} densidad={densidad} mouse={mousePos} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>
       </g>
-
-      {/* Vignette */}
-      <rect width={W} height={H} fill="url(#vig)" />
+      <rect width={W} height={H} fill="url(#vig)"/>
     </svg>
   )
 }
 
-// ─── Panel control row ────────────────────────────────────────────────────────
-function ControlRow({ label, value, children }) {
+// ─── Workbench styles ─────────────────────────────────────────────────────────
+const corpusImgSrc = e => `/corpus/images/${e.id}.${e.image_path?.split('.').pop() ?? 'jpeg'}`
+
+const Wb = {
+  shell: {display:'flex',flexDirection:'column',height:'100vh',background:'var(--bg)',overflow:'hidden'},
+
+  // Topbar
+  topbar: {display:'flex',alignItems:'center',height:'48px',flexShrink:0,background:'var(--surface)',borderBottom:'1px solid var(--border)',paddingInline:'14px 16px'},
+  topLeft: {display:'flex',alignItems:'center',gap:'10px',flexShrink:0},
+  topCenter: {flex:1,display:'flex',alignItems:'center',justifyContent:'center',paddingInline:'16px',overflow:'hidden'},
+  topRight: {display:'flex',alignItems:'center',gap:'6px',flexShrink:0},
+
+  logoText: {fontFamily:"'Syne',sans-serif",fontSize:'15px',fontWeight:700,letterSpacing:'0.04em',color:'var(--text)',userSelect:'none'},
+  logoDivider: {color:'var(--border-strong)',fontSize:'13px',paddingInline:'5px'},
+  logoSub: {fontFamily:"'Space Mono',monospace",fontSize:'9px',letterSpacing:'0.14em',color:'var(--text-dim)',textTransform:'uppercase'},
+
+  backBtn: {display:'flex',alignItems:'center',justifyContent:'center',width:'28px',height:'28px',background:'none',border:'1px solid var(--border)',borderRadius:'2px',cursor:'pointer',color:'var(--text-mid)',fontSize:'12px',flexShrink:0,lineHeight:1,transition:'all 150ms'},
+
+  activePiecePill: {display:'inline-flex',alignItems:'center',gap:'8px',padding:'3px 10px 3px 3px',background:'var(--surface-raised)',border:'1px solid var(--border)',borderRadius:'2px',cursor:'pointer',maxWidth:'360px',overflow:'hidden',transition:'border-color 150ms'},
+  activePieceThumb: {width:'30px',height:'30px',objectFit:'cover',flexShrink:0,display:'block'},
+  activePieceMeta: {display:'flex',flexDirection:'column',gap:'1px',minWidth:0},
+  activePieceId: {fontSize:'8px',letterSpacing:'0.14em',textTransform:'uppercase',color:'var(--accent)',fontFamily:"'Space Mono',monospace"},
+  activePieceTip: {fontSize:'10px',color:'var(--text-mid)',fontFamily:"'Space Mono',monospace",overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'},
+
+  topBtn: {padding:'5px 11px',fontSize:'9px',letterSpacing:'0.1em',textTransform:'uppercase',fontFamily:"'Space Mono',monospace",cursor:'pointer',borderRadius:'2px',transition:'all 120ms',border:'1px solid var(--border)',background:'transparent',color:'var(--text-mid)'},
+  topBtnPrimary: {padding:'5px 14px',fontSize:'9px',letterSpacing:'0.1em',textTransform:'uppercase',fontFamily:"'Space Mono',monospace",cursor:'pointer',borderRadius:'2px',transition:'all 120ms',border:'1px solid var(--border)',background:'var(--text)',color:'var(--surface)'},
+
+  // Body
+  body: {flex:1,display:'flex',overflow:'hidden'},
+
+  // Sidebar
+  sidebar: {width:'60px',flexShrink:0,background:'var(--surface)',borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',alignItems:'center',padding:'14px 0',gap:'2px'},
+  stageBtn: (active) => ({
+    width:'48px',display:'flex',flexDirection:'column',alignItems:'center',gap:'4px',padding:'10px 4px',
+    border:'none',background: active ? 'var(--surface-raised)' : 'transparent',cursor:'pointer',borderRadius:'3px',
+    transition:'background 150ms',
+  }),
+  stageNum: (active) => ({fontSize:'7px',letterSpacing:'0.16em',color: active ? 'var(--accent)' : 'var(--text-dim)',fontFamily:"'Space Mono',monospace",fontWeight:700}),
+  stageLabel: (active) => ({fontSize:'7px',letterSpacing:'0.04em',textTransform:'uppercase',color: active ? 'var(--text)' : 'var(--text-dim)',fontFamily:"'Space Mono',monospace",textAlign:'center',lineHeight:1.4}),
+
+  // Canvas area
+  canvasArea: {flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'24px',background:'var(--bg)',position:'relative',overflow:'hidden'},
+  canvasFrame: {width:'100%',maxWidth:'700px',aspectRatio:'10/7',boxShadow:'0 2px 24px rgba(28,21,16,0.12), 0 1px 4px rgba(28,21,16,0.06)',overflow:'hidden',borderRadius:'2px'},
+  corpusBadge: {position:'absolute',bottom:'18px',left:'18px',display:'flex',alignItems:'center',gap:'8px',padding:'6px 10px 6px 6px',background:'rgba(255,255,255,0.92)',backdropFilter:'blur(8px)',border:'1px solid var(--border)',borderRadius:'2px',zIndex:2,boxShadow:'0 1px 8px rgba(28,21,16,0.10)',pointerEvents:'none'},
+  corpusBadgeThumb: {width:'24px',height:'24px',objectFit:'cover',flexShrink:0},
+  corpusBadgeMeta: {display:'flex',flexDirection:'column',gap:'1px'},
+  corpusBadgeId: {fontSize:'7px',letterSpacing:'0.16em',textTransform:'uppercase',color:'var(--accent)',fontFamily:"'Space Mono',monospace"},
+  corpusBadgeTip: {fontSize:'8px',color:'var(--text-mid)',fontFamily:"'Space Mono',monospace"},
+
+  // Panel
+  panel: {width:'268px',flexShrink:0,background:'var(--surface)',borderLeft:'1px solid var(--border)',display:'flex',flexDirection:'column',overflow:'hidden'},
+  panelInner: {flex:1,overflowY:'auto',padding:'18px 14px',display:'flex',flexDirection:'column',gap:'20px'},
+  panelFooter: {padding:'10px 14px',borderTop:'1px solid var(--border)',display:'flex',gap:'6px',flexShrink:0},
+
+  sectionHead: {display:'flex',alignItems:'center',gap:'7px',marginBottom:'10px'},
+  sectionNum: {fontSize:'7px',letterSpacing:'0.14em',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace",fontWeight:700},
+  sectionTitle: {fontSize:'8px',letterSpacing:'0.14em',textTransform:'uppercase',color:'var(--text-mid)',fontFamily:"'Space Mono',monospace"},
+  sectionLine: {flex:1,height:'1px',background:'var(--border)'},
+
+  formaGrid: {display:'grid',gridTemplateColumns:'1fr 1fr',gap:'6px'},
+  formaTile: (active, dotColor) => ({
+    display:'flex',flexDirection:'column',alignItems:'center',gap:'6px',padding:'10px 6px 8px',
+    border: active ? `1.5px solid ${dotColor}` : '1.5px solid var(--border)',
+    borderRadius:'2px',cursor:'pointer',background: active ? 'var(--surface-raised)' : 'var(--surface)',
+    transition:'all 140ms',
+  }),
+  formaTileIcon: (active, dotColor) => ({width:'30px',height:'30px',color: active ? dotColor : 'var(--text-dim)',transition:'color 140ms'}),
+  formaTileLabel: (active) => ({fontSize:'8px',letterSpacing:'0.1em',textTransform:'uppercase',color: active ? 'var(--text)' : 'var(--text-dim)',fontFamily:"'Space Mono',monospace"}),
+
+  paletteRow: {display:'flex',gap:'5px'},
+  paletteSwatch: (active, colors) => ({
+    flex:1,height:'36px',borderRadius:'2px',cursor:'pointer',
+    background:`linear-gradient(135deg, ${colors[0]} 0%, ${colors[1]} 50%, ${colors[2]} 100%)`,
+    border: active ? '2px solid var(--text)' : '2px solid transparent',
+    boxShadow: active ? '0 0 0 1px var(--bg)' : 'none',
+    transition:'all 140ms',position:'relative',overflow:'hidden',
+  }),
+  paletteLabel: {position:'absolute',bottom:3,left:0,right:0,textAlign:'center',fontSize:'6px',letterSpacing:'0.14em',textTransform:'uppercase',color:'rgba(255,255,255,0.72)',fontFamily:"'Space Mono',monospace"},
+
+  sliderWrap: {display:'flex',flexDirection:'column',gap:'6px'},
+  sliderHead: {display:'flex',justifyContent:'space-between',alignItems:'baseline'},
+  sliderLabel: {fontSize:'10px',letterSpacing:'0.06em',color:'var(--text-mid)',fontFamily:"'Space Mono',monospace"},
+  sliderValue: {fontSize:'10px',color:'var(--text)',fontVariantNumeric:'tabular-nums',fontFamily:"'Space Mono',monospace"},
+
+  segmented: {display:'flex',background:'var(--bg)',borderRadius:'2px',padding:'2px',gap:'2px'},
+  segBtn: (active) => ({
+    flex:1,padding:'5px 3px',fontSize:'8px',letterSpacing:'0.07em',textTransform:'uppercase',
+    border:'none',cursor:'pointer',borderRadius:'1px',fontFamily:"'Space Mono',monospace",
+    background: active ? 'var(--surface)' : 'transparent',
+    color: active ? 'var(--text)' : 'var(--text-dim)',
+    boxShadow: active ? '0 1px 2px rgba(28,21,16,0.08)' : 'none',
+    transition:'all 100ms',
+  }),
+
+  exceptionBtn: (active, dotColor) => ({
+    padding:'5px 2px',fontSize:'7px',letterSpacing:'0.06em',textTransform:'uppercase',
+    border: active ? `1.5px solid ${dotColor}` : '1.5px solid var(--border)',
+    borderRadius:'2px',cursor:'pointer',fontFamily:"'Space Mono',monospace",
+    background: active ? 'var(--surface-raised)' : 'var(--surface)',
+    color: active ? 'var(--text)' : 'var(--text-dim)',
+    transition:'all 100ms',
+  }),
+
+  divider: {height:'1px',background:'var(--border)',margin:'2px -2px'},
+  btnPrimary: {flex:1,padding:'8px 10px',fontSize:'9px',letterSpacing:'0.1em',textTransform:'uppercase',fontFamily:"'Space Mono',monospace",fontWeight:400,background:'var(--text)',color:'var(--surface)',border:'none',cursor:'pointer',borderRadius:'2px',transition:'opacity 150ms'},
+  btnSecondary: {flex:1,padding:'8px 8px',fontSize:'9px',letterSpacing:'0.1em',textTransform:'uppercase',fontFamily:"'Space Mono',monospace",fontWeight:400,background:'transparent',color:'var(--text-mid)',border:'1px solid var(--border)',cursor:'pointer',borderRadius:'2px',transition:'all 150ms'},
+
+  // Bottom strip
+  strip: {height:'152px',flexShrink:0,background:'var(--surface)',borderTop:'1px solid var(--border)',display:'flex',overflowX:'auto',overflowY:'hidden'},
+  stripCard: (w) => ({width:w??'auto',flexShrink:0,padding:'12px 14px',display:'flex',flexDirection:'column',borderRight:'1px solid var(--border)',overflow:'hidden'}),
+  stripTitle: {fontSize:'7px',letterSpacing:'0.18em',textTransform:'uppercase',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace",marginBottom:'8px',flexShrink:0},
+
+  presetsWrap: {display:'flex',flexWrap:'wrap',gap:'4px',alignContent:'flex-start'},
+  presetChip: {display:'inline-flex',alignItems:'center',gap:'4px',padding:'3px 8px 3px 5px',border:'1px solid var(--border)',borderRadius:'10px',cursor:'pointer',fontSize:'8px',color:'var(--text-mid)',letterSpacing:'0.03em',fontFamily:"'Space Mono',monospace",transition:'all 100ms',background:'transparent'},
+  presetDot: (color) => ({width:'5px',height:'5px',borderRadius:'50%',background:color,flexShrink:0}),
+  presetDelete: {marginLeft:'1px',fontSize:'10px',color:'var(--text-dim)',lineHeight:1,background:'none',border:'none',cursor:'pointer',padding:0},
+}
+
+// ─── Corpus Drawer ────────────────────────────────────────────────────────────
+function CorpusDrawer({entries, activeId, onSelect, onClose}) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] tracking-widest uppercase text-neutral-500">{label}</span>
-        <span className="text-xs text-neutral-300 tabular-nums font-light">{value}</span>
+    <div style={{position:'fixed',inset:0,zIndex:200,display:'flex'}}>
+      <div onClick={onClose} style={{position:'absolute',inset:0,background:'rgba(28,21,16,0.32)',backdropFilter:'blur(3px)'}}/>
+      <div style={{position:'relative',width:'380px',height:'100%',background:'var(--surface)',borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',zIndex:1,boxShadow:'4px 0 32px rgba(28,21,16,0.10)'}}>
+        <div style={{padding:'20px 20px 14px',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between',position:'sticky',top:0,background:'var(--surface)',zIndex:2,flexShrink:0}}>
+          <div>
+            <p style={{fontFamily:"'Syne',sans-serif",fontSize:'15px',color:'var(--text)',fontWeight:700,letterSpacing:'0.02em'}}>Corpus</p>
+            <p style={{fontSize:'8px',letterSpacing:'0.18em',textTransform:'uppercase',color:'var(--text-dim)',marginTop:'3px',fontFamily:"'Space Mono',monospace"}}>{entries.length} piezas · Jama-Coaque</p>
+          </div>
+          <button onClick={onClose} style={{background:'none',border:'1px solid var(--border)',cursor:'pointer',color:'var(--text-dim)',fontSize:'14px',lineHeight:1,padding:'5px 9px',borderRadius:'2px',fontFamily:"'Space Mono',monospace"}}>×</button>
+        </div>
+        <div style={{overflowY:'auto',flex:1}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'1px',padding:'1px',background:'var(--border)'}}>
+            {entries.map(e => {
+              const active = e.id === activeId
+              return (
+                <button key={e.id} onClick={() => onSelect(e)}
+                  style={{background:'var(--surface)',border:'none',cursor:'pointer',padding:0,position:'relative',aspectRatio:'1',overflow:'hidden',outline: active ? '2px solid var(--accent)' : '2px solid transparent',outlineOffset:'-2px',transition:'outline 150ms'}}>
+                  <img src={corpusImgSrc(e)} alt={e.id}
+                    onError={ev => {ev.currentTarget.onerror=null; ev.currentTarget.style.opacity='0.2'}}
+                    style={{width:'100%',height:'100%',objectFit:'cover',display:'block',filter: active ? 'none' : 'saturate(0.5) brightness(0.82)',transition:'filter 250ms'}}/>
+                  <div style={{position:'absolute',bottom:0,left:0,right:0,padding:'5px 6px 5px',background:'linear-gradient(transparent,rgba(20,13,6,0.85))'}}>
+                    <p style={{fontSize:'7px',letterSpacing:'0.14em',textTransform:'uppercase',color: active ? '#c87840' : '#a07850',fontFamily:"'Space Mono',monospace"}}>{e.id}</p>
+                    <p style={{fontSize:'8px',color: active ? '#f0e4d0' : '#806040',fontFamily:"'Space Mono',monospace",overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',marginTop:'1px'}}>{e.tipologia}</p>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
       </div>
-      {children}
     </div>
   )
 }
 
-// ─── Views ────────────────────────────────────────────────────────────────────
-function HomeView({ onEnter }) {
+// ─── UI primitives ────────────────────────────────────────────────────────────
+function Slider({label, value, min, max, step=1, onChange, format=v=>v}) {
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-200 flex flex-col items-center justify-center px-6">
-      <div className="max-w-lg w-full space-y-6">
-        <h1 className="text-2xl font-light tracking-widest uppercase text-neutral-100">
-          Ancestral Flux
-        </h1>
-        <p className="text-sm text-neutral-500 leading-relaxed">
-          Generador visual de patrones arqueológicos. Explora formas, símbolos y composiciones
-          inspiradas en la cultura Jama-Coaque.
-        </p>
-        <div className="pt-2">
-          <button
-            onClick={onEnter}
-            className="text-xs tracking-widest uppercase border border-neutral-700 px-5 py-2.5 text-neutral-400 hover:border-neutral-400 hover:text-neutral-200 transition-colors duration-200"
-          >
-            Comenzar
-          </button>
-        </div>
+    <div style={Wb.sliderWrap}>
+      <div style={Wb.sliderHead}>
+        <span style={Wb.sliderLabel}>{label}</span>
+        <span style={Wb.sliderValue}>{format(value)}</span>
       </div>
-    </main>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(Number(e.target.value))}/>
+    </div>
   )
 }
 
-function LabView({ onBack, onCorpus, translation, onTranslationApplied, activeSource }) {
+function Segmented({options, value, onChange}) {
+  return (
+    <div style={Wb.segmented}>
+      {options.map(o => (
+        <button key={o.value} style={Wb.segBtn(value === o.value)} onClick={() => onChange(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  )
+}
+
+function Meter({label, value}) {
+  const v = Math.round(clamp01(value) * 100)
+  return (
+    <div style={{display:'grid',gridTemplateColumns:'76px 1fr 26px',gap:'6px',alignItems:'center'}}>
+      <span style={{fontSize:'8px',letterSpacing:'0.07em',textTransform:'uppercase',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace"}}>{label}</span>
+      <div style={{height:'3px',background:'var(--bg)',borderRadius:'2px',overflow:'hidden'}}>
+        <div style={{width:`${v}%`,height:'100%',background:'var(--accent)',opacity:0.7}}/>
+      </div>
+      <span style={{fontSize:'8px',color:'var(--text-mid)',fontVariantNumeric:'tabular-nums',fontFamily:"'Space Mono',monospace",textAlign:'right'}}>{v}</span>
+    </div>
+  )
+}
+
+// ─── Home View ────────────────────────────────────────────────────────────────
+const CORPUS_STRIP = [
+  ['jc_001','png'],['jc_002','png'],['jc_003','jpg'],['jc_004','jpeg'],
+  ['jc_005','jpeg'],['jc_006','jpeg'],['jc_007','jpeg'],['jc_008','jpeg'],
+]
+
+function HomeView({ onEnter }) {
+  const NAV_LINKS = ['Laboratorio','Corpus','Explorar','Acerca']
+  const T = { // token shortcuts
+    bg: '#F5F2EE', surface: '#FFFFFF', border: '#E2DAD2',
+    text: '#1E1510', mid: '#6B5E52', dim: '#A89880',
+    accent: '#C87840', accentDim: '#A05E28',
+  }
+  const mono = "'Space Mono', monospace"
+  const syne = "'Syne', sans-serif"
+
+  return (
+    <div style={{minHeight:'100vh', background:T.bg, fontFamily:mono, display:'flex', flexDirection:'column'}}>
+
+      {/* ── Navbar ─────────────────────────────────────────────────────────── */}
+      <nav style={{
+        height:60, display:'flex', alignItems:'center', justifyContent:'space-between',
+        padding:'0 48px', borderBottom:`1px solid ${T.border}`, background:T.surface,
+        position:'sticky', top:0, zIndex:10, flexShrink:0,
+      }}>
+        {/* Logo */}
+        <div style={{display:'flex', alignItems:'center', gap:10}}>
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <path d="M11 1L21 11L11 21L1 11Z" stroke={T.accent} strokeWidth="1.2" fill="none"/>
+            <path d="M11 5L17 11L11 17L5 11Z" stroke={T.accent} strokeWidth="0.7" fill="none" opacity="0.5"/>
+            <circle cx="11" cy="11" r="1.5" fill={T.accent}/>
+          </svg>
+          <span style={{fontFamily:syne, fontSize:13, fontWeight:700, letterSpacing:'0.08em', color:T.text, textTransform:'uppercase'}}>
+            Ancestral Flux
+          </span>
+        </div>
+        {/* Nav links */}
+        <div style={{display:'flex', gap:36}}>
+          {NAV_LINKS.map(l => (
+            <button key={l} onClick={l==='Laboratorio' ? onEnter : undefined} style={{
+              background:'none', border:'none', cursor:'pointer',
+              fontFamily:mono, fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase',
+              color: l==='Laboratorio' ? T.accent : T.mid,
+              padding:0, transition:'color 150ms',
+            }}
+              onMouseEnter={e=>e.currentTarget.style.color=T.text}
+              onMouseLeave={e=>e.currentTarget.style.color= l==='Laboratorio' ? T.accent : T.mid}
+            >{l}</button>
+          ))}
+        </div>
+        {/* Auth */}
+        <div style={{display:'flex', alignItems:'center', gap:16}}>
+          <button style={{
+            display:'flex', alignItems:'center', gap:7, background:'none', border:'none',
+            cursor:'pointer', fontFamily:mono, fontSize:10, letterSpacing:'0.12em',
+            textTransform:'uppercase', color:T.mid, padding:0,
+          }}>
+            Iniciar sesión
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <circle cx="7" cy="5" r="2.5" stroke={T.dim} strokeWidth="1"/>
+              <path d="M2 12c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke={T.dim} strokeWidth="1" strokeLinecap="round"/>
+            </svg>
+          </button>
+          <button style={{background:'none',border:'none',cursor:'pointer',padding:0,color:T.dim}}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1"/>
+              <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.22 3.22l1.41 1.41M11.37 11.37l1.41 1.41M3.22 12.78l1.41-1.41M11.37 4.63l1.41-1.41" stroke="currentColor" strokeWidth="1" strokeLinecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      {/* ── Hero ───────────────────────────────────────────────────────────── */}
+      <div style={{flex:1, display:'grid', gridTemplateColumns:'1fr 1fr', minHeight:'calc(100vh - 60px - 48px)'}}>
+
+        {/* Left — text */}
+        <div style={{
+          padding:'72px 64px 0 72px', display:'flex', flexDirection:'column', justifyContent:'center',
+        }}>
+          <div style={{opacity:0, animation:'fadeUp 0.7s 0.1s ease forwards'}}>
+            <p style={{fontSize:9, letterSpacing:'0.20em', textTransform:'uppercase', color:T.accent, marginBottom:10, fontWeight:400}}>
+              Laboratorio Generativo
+            </p>
+            <div style={{width:28, height:1, background:T.accent, marginBottom:36}}/>
+            <h1 style={{
+              fontFamily:syne, fontWeight:800, lineHeight:0.9, textTransform:'uppercase',
+              letterSpacing:'-0.02em', marginBottom:28,
+              fontSize:'clamp(56px,7.5vw,112px)',
+            }}>
+              <span style={{color:T.text, display:'block'}}>Ancestral</span>
+              <span style={{color:T.accent, display:'block'}}>Flux</span>
+            </h1>
+            <p style={{fontSize:11, color:T.mid, lineHeight:1.85, maxWidth:400, marginBottom:40, fontWeight:400}}>
+              Traducciones formales de la cerámica Jama-Coaque
+              hacia sistemas generativos visuales y volumétricos.
+            </p>
+            {/* CTAs */}
+            <div style={{display:'flex', alignItems:'center', gap:28, marginBottom:56}}>
+              <button onClick={onEnter} style={{
+                display:'inline-flex', alignItems:'center', gap:10,
+                fontFamily:mono, fontSize:10, letterSpacing:'0.16em', textTransform:'uppercase',
+                color:'#F5EDE2', background:T.accent, border:`1px solid ${T.accent}`,
+                padding:'13px 24px', cursor:'pointer', borderRadius:2,
+                transition:'background 150ms, border-color 150ms',
+              }}
+                onMouseEnter={e=>{e.currentTarget.style.background=T.accentDim;e.currentTarget.style.borderColor=T.accentDim}}
+                onMouseLeave={e=>{e.currentTarget.style.background=T.accent;e.currentTarget.style.borderColor=T.accent}}
+              >
+                Entrar al laboratorio
+                <svg width="13" height="9" viewBox="0 0 13 9" fill="none">
+                  <path d="M1 4.5h11M7.5 1l4 3.5-4 3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+              <button style={{
+                display:'inline-flex', alignItems:'center', gap:10,
+                fontFamily:mono, fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase',
+                color:T.text, background:'none', border:'none', cursor:'pointer', padding:0,
+                transition:'color 150ms',
+              }}
+                onMouseEnter={e=>e.currentTarget.style.color=T.accent}
+                onMouseLeave={e=>e.currentTarget.style.color=T.text}
+              >
+                Explorar corpus
+                <svg width="13" height="9" viewBox="0 0 13 9" fill="none">
+                  <path d="M1 4.5h11M7.5 1l4 3.5-4 3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            {/* Stats */}
+            <div style={{display:'flex', gap:0, borderTop:`1px solid ${T.border}`, paddingTop:24}}>
+              {[
+                {label:'Cultura', value:'Jama-Coaque'},
+                {label:'Período', value:'350 A.C. – 1532 D.C.'},
+                {label:'Región', value:'Ecuador'},
+              ].map((s,i) => (
+                <div key={s.label} style={{
+                  paddingRight:32, marginRight:32,
+                  borderRight: i<2 ? `1px solid ${T.border}` : 'none',
+                }}>
+                  <div style={{fontSize:8, letterSpacing:'0.18em', textTransform:'uppercase', color:T.dim, marginBottom:6}}>{s.label}</div>
+                  <div style={{fontSize:11, fontWeight:700, color:T.text, letterSpacing:'0.04em', textTransform:'uppercase'}}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right — ceramic image */}
+        <div style={{position:'relative', display:'flex', alignItems:'center', justifyContent:'center'}}>
+          {/* Quote card */}
+          <div style={{
+            position:'absolute', top:32, right:40, zIndex:2,
+            background:T.surface, border:`1px solid ${T.border}`, borderRadius:2,
+            padding:'14px 16px', width:160,
+            boxShadow:'0 2px 16px rgba(28,21,16,0.07)',
+            opacity:0, animation:'fadeIn 0.7s 0.6s ease forwards',
+          }}>
+            <div style={{
+              width:20, height:20, border:`1px solid ${T.border}`, borderRadius:2,
+              display:'flex', alignItems:'center', justifyContent:'center',
+              color:T.mid, fontSize:14, marginBottom:12, cursor:'pointer',
+            }}>+</div>
+            <p style={{fontSize:10, lineHeight:1.7, color:T.text, marginBottom:10, fontStyle:'italic'}}>
+              "Lo ancestral no es pasado: es algoritmo."
+            </p>
+            <div style={{fontSize:8, letterSpacing:'0.14em', textTransform:'uppercase', color:T.dim}}>– AF Lab Notes</div>
+            <div style={{width:20, height:1, background:T.accent, marginTop:8}}/>
+          </div>
+
+          <img
+            src="/corpus/images/jc_001.png"
+            alt="Cerámica Jama-Coaque"
+            style={{
+              maxHeight:'78vh', maxWidth:'90%',
+              objectFit:'contain', display:'block',
+              opacity:0, animation:'fadeUp 0.8s 0.3s ease forwards',
+              filter:'drop-shadow(0 24px 48px rgba(80,50,24,0.16))',
+            }}
+            onError={e=>{e.currentTarget.style.display='none'}}
+          />
+        </div>
+      </div>
+
+      {/* ── Footer ─────────────────────────────────────────────────────────── */}
+      <footer style={{
+        height:48, display:'flex', alignItems:'center', justifyContent:'space-between',
+        padding:'0 48px', borderTop:`1px solid ${T.border}`,
+        fontSize:9, letterSpacing:'0.12em', color:T.dim, flexShrink:0,
+      }}>
+        <span>© 2024 Ancestral Flux</span>
+        <div style={{display:'flex', gap:28}}>
+          {['Documentación','Glosario','Créditos','Contacto'].map(l => (
+            <button key={l} style={{background:'none',border:'none',cursor:'pointer',fontFamily:mono,fontSize:9,letterSpacing:'0.12em',textTransform:'uppercase',color:T.dim,padding:0,transition:'color 150ms'}}
+              onMouseEnter={e=>e.currentTarget.style.color=T.text}
+              onMouseLeave={e=>e.currentTarget.style.color=T.dim}
+            >{l}</button>
+          ))}
+        </div>
+        <span style={{display:'flex',alignItems:'center',gap:6}}>
+          v1.0.0
+          <span style={{width:5,height:5,borderRadius:'50%',background:T.accent,display:'inline-block'}}/>
+        </span>
+      </footer>
+
+      <style>{`
+        @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+      `}</style>
+    </div>
+  )
+}
+
+// ─── Main App ─────────────────────────────────────────────────────────────────
+export default function App() {
+  const [view, setView] = useState('home')
+  const [volumeGrammar, setVolumeGrammar] = useState(DEFAULT_GRAMMAR)
+  if (view === 'home') return <HomeView onEnter={() => setView('lab')} />
+  if (view === 'volume') return (
+    <Suspense fallback={<div style={{height:'100vh',display:'grid',placeItems:'center',background:'#0b0806',color:'#ead6bc',fontFamily:"'Space Mono',monospace",letterSpacing:'0.14em',textTransform:'uppercase',fontSize:11}}>Cargando volumen</div>}>
+      <ThreeSdfLab onBack={() => setView('lab')} grammar={volumeGrammar} />
+    </Suspense>
+  )
+  return <LabView onBack={() => setView('home')} onVolume={() => setView('volume')} onGrammarChange={setVolumeGrammar} />
+}
+
+function LabView({ onBack, onVolume, onGrammarChange }) {
   const [forma, setForma] = useState('Retícula')
   const [densidad, setDensidad] = useState(5)
   const [variacion, setVariacion] = useState(30)
   const [paleta, setPaleta] = useState('tierra')
-  const [centerBias, setCenterBias] = useState(1.0)
   const [connectionStyle, setConnectionStyle] = useState('linear')
   const [moduleFamily, setModuleFamily] = useState('rect')
-  const [compositionRegime, setCompositionRegime] = useState('axial')
-  const [verticalBias, setVerticalBias]           = useState(0)
-  const [compactness, setCompactness]             = useState(0)
-  const [symmetry, setSymmetry]                   = useState('free')
-  const [upper_hierarchy, setUpperHierarchy]      = useState(0)
-  const [cranial_expansion, setCranialExpansion]  = useState(0)
-  const [central_action, setCentralAction]        = useState(0)
-  const [base_mass, setBaseMass]                  = useState(0)
-  const [symmetry_strength, setSymmetryStrength]  = useState(0)
-  const [ornament_distribution, setOrnamentDist]  = useState('none')
-  const [zoneProfile, setZoneProfile]              = useState(null)
-
-  useEffect(() => {
-    if (!translation) return
-    if (FORMAS.includes(translation.modo_lab_sugerido)) setForma(translation.modo_lab_sugerido)
-    const pKey = translation.paleta_sugerida?.toLowerCase()
-    if (pKey && PALETAS[pKey]) setPaleta(pKey)
-    if (typeof translation.densidad_sugerida === 'number') setDensidad(translation.densidad_sugerida)
-    if (typeof translation.variacion_sugerida === 'number') setVariacion(translation.variacion_sugerida)
-    if (typeof translation.center_bias === 'number') setCenterBias(translation.center_bias)
-    if (['linear', 'curved', 'none'].includes(translation.connection_style)) setConnectionStyle(translation.connection_style)
-    if (['rect', 'circle'].includes(translation.module_family)) setModuleFamily(translation.module_family)
-    if (['axial', 'radial', 'banded', 'clustered'].includes(translation.composition_regime)) setCompositionRegime(translation.composition_regime)
-    if (typeof translation.vertical_bias === 'number') setVerticalBias(Math.max(-1, Math.min(1, translation.vertical_bias)))
-    if (typeof translation.compactness   === 'number') setCompactness(Math.max(0, Math.min(1, translation.compactness)))
-    if (['bilateral', 'free'].includes(translation.symmetry)) setSymmetry(translation.symmetry)
-    if (typeof translation.upper_hierarchy   === 'number') setUpperHierarchy(Math.max(0, Math.min(1, translation.upper_hierarchy)))
-    if (typeof translation.cranial_expansion === 'number') setCranialExpansion(Math.max(0, Math.min(1, translation.cranial_expansion)))
-    if (typeof translation.central_action    === 'number') setCentralAction(Math.max(0, Math.min(1, translation.central_action)))
-    if (typeof translation.base_mass         === 'number') setBaseMass(Math.max(0, Math.min(1, translation.base_mass)))
-    if (typeof translation.symmetry_strength === 'number') setSymmetryStrength(Math.max(0, Math.min(1, translation.symmetry_strength)))
-    if (['peripheral','zonal','central','none'].includes(translation.ornament_distribution)) setOrnamentDist(translation.ornament_distribution)
-    setZoneProfile(translation.zone_profile ?? null)
-    onTranslationApplied()
-  }, [translation])
+  const [grammar, setGrammar] = useState(DEFAULT_GRAMMAR)
 
   const pal = PALETAS[paleta]
   const svgRef = useRef(null)
 
-  const PRESET_MAX = 12
-  const STORAGE_KEY = 'ancestral-flux-presets'
+  const [entries] = useState(() => entriesData)
+  const [corpusOpen, setCorpusOpen] = useState(false)
+  const [activeEntry, setActiveEntry] = useState(null)
 
-  const [presets, setPresets] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [] }
-    catch { return [] }
-  })
+  const applyEntry = useCallback(entry => {
+    const t = normalizeLabTranslation(translateCorpusEntry(entry))
+    setForma(t.forma); setPaleta(t.paleta)
+    setDensidad(t.densidad); setVariacion(t.variacion)
+    setConnectionStyle(t.connectionStyle); setModuleFamily(t.moduleFamily)
+    setGrammar(t.grammar)
+    onGrammarChange?.(t.grammar)
+    setActiveEntry(entry); setCorpusOpen(false)
+  }, [onGrammarChange])
 
-  const persistPresets = (list) => {
-    setPresets(list)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+  const STORAGE_KEY = 'af2-presets'
+  const [presets, setPresets] = useState(() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [] } catch { return [] } })
+  const persistPresets = list => { setPresets(list); localStorage.setItem(STORAGE_KEY, JSON.stringify(list)) }
+
+  const savePreset = () => {
+    const name = `${forma.slice(0,3)} · ${PALETAS[paleta].label}`
+    persistPresets([...presets, {id:Date.now(), name, forma, densidad, variacion, paleta, connectionStyle, moduleFamily, grammar}])
   }
+  const loadPreset = p => {
+    setForma(p.forma); setDensidad(p.densidad); setVariacion(p.variacion); setPaleta(p.paleta)
+    if (p.connectionStyle) setConnectionStyle(p.connectionStyle)
+    if (p.moduleFamily) setModuleFamily(p.moduleFamily)
+    const nextGrammar = p.grammar ? {...DEFAULT_GRAMMAR, ...p.grammar} : DEFAULT_GRAMMAR
+    setGrammar(nextGrammar); onGrammarChange?.(nextGrammar)
+  }
+  const deletePreset = id => persistPresets(presets.filter(p => p.id !== id))
 
-  const savePreset = useCallback(() => {
-    const baseName = `${forma} · ${PALETAS[paleta].label}`
-    const existing = presets.filter(p => p.name === baseName || p.name.startsWith(baseName + ' '))
-    const name = existing.length === 0 ? baseName : `${baseName} ${existing.length + 1}`
-    persistPresets([...presets, {
-      id: Date.now(), name,
-      forma, densidad, variacion, paleta,
-      centerBias, connectionStyle, moduleFamily, compositionRegime,
-      verticalBias, compactness, symmetry,
-      upper_hierarchy, cranial_expansion, central_action, base_mass, symmetry_strength, ornament_distribution,
-    }])
-  }, [forma, densidad, variacion, paleta, centerBias, connectionStyle, moduleFamily, compositionRegime, presets])
-
-  const loadPreset = useCallback((p) => {
-    setForma(p.forma)
-    setDensidad(p.densidad)
-    setVariacion(p.variacion)
-    setPaleta(p.paleta)
-    if (typeof p.centerBias === 'number') setCenterBias(p.centerBias)
-    if (['linear', 'curved', 'none'].includes(p.connectionStyle)) setConnectionStyle(p.connectionStyle)
-    if (['rect', 'circle'].includes(p.moduleFamily)) setModuleFamily(p.moduleFamily)
-    if (['axial', 'radial', 'banded', 'clustered'].includes(p.compositionRegime)) setCompositionRegime(p.compositionRegime)
-    if (typeof p.verticalBias === 'number') setVerticalBias(p.verticalBias)
-    if (typeof p.compactness  === 'number') setCompactness(p.compactness)
-    if (['bilateral', 'free'].includes(p.symmetry)) setSymmetry(p.symmetry)
-    if (typeof p.upper_hierarchy   === 'number') setUpperHierarchy(p.upper_hierarchy)
-    if (typeof p.cranial_expansion === 'number') setCranialExpansion(p.cranial_expansion)
-    if (typeof p.central_action    === 'number') setCentralAction(p.central_action)
-    if (typeof p.base_mass         === 'number') setBaseMass(p.base_mass)
-    if (typeof p.symmetry_strength === 'number') setSymmetryStrength(p.symmetry_strength)
-    if (['peripheral','zonal','central','none'].includes(p.ornament_distribution)) setOrnamentDist(p.ornament_distribution)
-  }, [])
-
-  const deletePreset = useCallback((id) => {
-    persistPresets(presets.filter(p => p.id !== id))
-  }, [presets])
-
-  const buildSVGString = useCallback(() => {
-    const svg = svgRef.current
-    if (!svg) return null
+  const buildSVGString = () => {
+    const svg = svgRef.current; if (!svg) return null
     const clone = svg.cloneNode(true)
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-    clone.setAttribute('width', String(W))
-    clone.setAttribute('height', String(H))
-    clone.querySelectorAll('[style]').forEach(el => {
-      el.style.removeProperty('animation')
-      el.style.removeProperty('transition')
-    })
+    clone.setAttribute('width', String(W)); clone.setAttribute('height', String(H))
+    clone.querySelectorAll('[style]').forEach(el => { el.style.removeProperty('animation'); el.style.removeProperty('transition') })
     return new XMLSerializer().serializeToString(clone)
-  }, [])
-
-  const exportSVG = useCallback(() => {
-    const str = buildSVGString()
-    if (!str) return
-    const blob = new Blob([str], { type: 'image/svg+xml' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `ancestral-flux-${forma.toLowerCase()}-${paleta}.svg`
-    a.click()
-    URL.revokeObjectURL(url)
-  }, [buildSVGString, forma, paleta])
-
-  const exportPNG = useCallback(() => {
-    const str = buildSVGString()
-    if (!str) return
-    const blob = new Blob([str], { type: 'image/svg+xml' })
-    const url = URL.createObjectURL(blob)
+  }
+  const exportSVG = () => {
+    const str = buildSVGString(); if (!str) return
+    const blob = new Blob([str], {type:'image/svg+xml'}), url = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = url; a.download = `ancestral-flux-${forma.toLowerCase()}-${paleta}.svg`; a.click(); URL.revokeObjectURL(url)
+  }
+  const exportPNG = () => {
+    const str = buildSVGString(); if (!str) return
+    const blob = new Blob([str], {type:'image/svg+xml'}), url = URL.createObjectURL(blob)
     const img = new Image()
     img.onload = () => {
-      const scale = 2
-      const canvas = document.createElement('canvas')
-      canvas.width = W * scale
-      canvas.height = H * scale
-      const ctx = canvas.getContext('2d')
-      ctx.scale(scale, scale)
-      ctx.drawImage(img, 0, 0, W, H)
+      const scale=2, cvs=document.createElement('canvas')
+      cvs.width=W*scale; cvs.height=H*scale
+      const ctx=cvs.getContext('2d'); ctx.scale(scale,scale); ctx.drawImage(img,0,0,W,H)
       URL.revokeObjectURL(url)
-      canvas.toBlob(pngBlob => {
-        const pngUrl = URL.createObjectURL(pngBlob)
-        const a = document.createElement('a')
-        a.href = pngUrl
-        a.download = `ancestral-flux-${forma.toLowerCase()}-${paleta}.png`
-        a.click()
-        URL.revokeObjectURL(pngUrl)
+      cvs.toBlob(pngBlob => {
+        const pngUrl=URL.createObjectURL(pngBlob), a=document.createElement('a')
+        a.href=pngUrl; a.download=`ancestral-flux-${forma.toLowerCase()}-${paleta}.png`; a.click(); URL.revokeObjectURL(pngUrl)
       }, 'image/png')
     }
-    img.onerror = () => URL.revokeObjectURL(url)
-    img.src = url
-  }, [buildSVGString, forma, paleta])
+    img.onerror = () => URL.revokeObjectURL(url); img.src = url
+  }
+
+  const sdfParams = useMemo(() => translate2DGrammarToSdfParams(grammarStateToSdfInput(grammar)), [grammar])
+
+  const STAGES = [
+    {id:'corpus',   label:'Corpus',  action: () => setCorpusOpen(true)},
+    {id:'patron',   label:'Patrón',  action: null},
+    {id:'volumen',  label:'Vol. 3D', action: onVolume},
+  ]
+
+  const EXCEPTIONS = [
+    {label:'Libre',   value:'none'},
+    {label:'Ruptura', value:'ruptura'},
+    {label:'Erosión', value:'erosion'},
+    {label:'Invers.', value:'inversion'},
+    {label:'Mutac.',  value:'mutación'},
+  ]
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-200 flex flex-col">
-      <header className="flex items-center justify-between px-6 py-4"
-        style={{ borderBottom: `1px solid ${pal.mid}28` }}>
-        <span className="text-[10px] tracking-[0.22em] uppercase text-neutral-500">
-          Ancestral Flux — Laboratorio
-        </span>
-        <div className="flex items-center gap-5">
-          <button onClick={onCorpus}
-            className="text-[10px] tracking-widest uppercase text-neutral-600 hover:text-neutral-300 transition-colors duration-200">
-            Corpus
-          </button>
-          <button onClick={onBack}
-            className="text-[10px] tracking-widest uppercase text-neutral-600 hover:text-neutral-300 transition-colors duration-200">
-            ← Volver
-          </button>
-        </div>
-      </header>
+    <div style={Wb.shell}>
 
-      <div className="flex flex-1 overflow-hidden">
-        <div className="flex-1 flex items-center justify-center p-8">
-          <div className="canvas-area w-full max-w-2xl aspect-[10/7] overflow-hidden"
-            style={{ border: `1px solid ${pal.mid}35` }}>
-            <GridPreview forma={forma} densidad={densidad} variacion={variacion} paleta={paleta} svgRef={svgRef} centerBias={centerBias} connectionStyle={connectionStyle} moduleFamily={moduleFamily} compositionRegime={compositionRegime} verticalBias={verticalBias} compactness={compactness} symmetry={symmetry} upper_hierarchy={upper_hierarchy} cranial_expansion={cranial_expansion} central_action={central_action} base_mass={base_mass} symmetry_strength={symmetry_strength} ornament_distribution={ornament_distribution} zone_profile={zoneProfile} />
+      {/* ── Topbar ── */}
+      <header style={Wb.topbar}>
+        <div style={Wb.topLeft}>
+          <button style={Wb.backBtn} onClick={onBack} title="Inicio">←</button>
+          <div style={{display:'flex',alignItems:'baseline'}}>
+            <span style={Wb.logoText}>Ancestral Flux</span>
+            <span style={Wb.logoDivider}>/</span>
+            <span style={Wb.logoSub}>Laboratorio</span>
           </div>
         </div>
 
-        <aside className="w-52 flex flex-col overflow-hidden"
-          style={{ borderLeft: `1px solid ${pal.mid}22` }}>
-          <div className="px-5 py-4" style={{ borderBottom: `1px solid ${pal.mid}18` }}>
-            <span className="text-[9px] tracking-[0.24em] uppercase text-neutral-600">Parámetros</span>
-          </div>
-
-          {/* Origen activo */}
-          {activeSource && (() => {
-            const TYPE_LABEL = {
-              'corpus-entry'        : 'entrada',
-              'corpus-entry-profile': 'entrada',
-              'hybrid-synthesis'    : 'síntesis',
-              'external-profile'    : 'consulta',
-              'dev-test'            : 'dev',
-            }
-            const typeLabel = TYPE_LABEL[activeSource.sourceType] ?? activeSource.sourceType ?? '—'
-            return (
-              <div className="px-4 py-3 flex items-start gap-2.5"
-                style={{ borderBottom: `1px solid ${pal.mid}18` }}>
-                {activeSource.image_path && (
-                  <img
-                    src={`/${activeSource.image_path}`}
-                    alt={activeSource.id}
-                    className="w-8 h-8 object-cover flex-shrink-0"
-                    style={{ background: '#111', opacity: 0.75 }}
-                    onError={ev => { ev.currentTarget.style.display = 'none' }}
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-[9px] truncate leading-snug" style={{ color: '#666' }}>
-                    {activeSource.label ?? activeSource.id}
-                  </p>
-                  <div className="flex items-baseline gap-1.5 mt-0.5">
-                    <span className="text-[8px] font-mono" style={{ color: '#3a3a3a' }}>
-                      {activeSource.id}
-                    </span>
-                    <span style={{ color: '#252525' }}>·</span>
-                    <span className="text-[8px]" style={{ color: '#2e2e2e' }}>{typeLabel}</span>
-                  </div>
+        <div style={Wb.topCenter}>
+          {activeEntry
+            ? (
+              <div style={Wb.activePiecePill} onClick={() => setCorpusOpen(true)} title="Cambiar pieza">
+                <img
+                  src={corpusImgSrc(activeEntry)} alt={activeEntry.id}
+                  onError={e => {e.currentTarget.onerror=null; e.currentTarget.style.opacity='0'}}
+                  style={Wb.activePieceThumb}
+                />
+                <div style={Wb.activePieceMeta}>
+                  <span style={Wb.activePieceId}>{activeEntry.id}</span>
+                  <span style={Wb.activePieceTip}>{activeEntry.tipologia}</span>
                 </div>
               </div>
             )
-          })()}
+            : (
+              <button
+                style={{...Wb.topBtn,display:'flex',alignItems:'center',gap:'6px'}}
+                onClick={() => setCorpusOpen(true)}
+              >
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                  <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.2"/>
+                  <circle cx="6" cy="6" r="1.5" fill="currentColor"/>
+                </svg>
+                Seleccionar pieza del corpus
+              </button>
+            )
+          }
+        </div>
 
-          <div className="flex flex-col px-5 py-6 gap-7 overflow-y-auto">
-            <ControlRow label="Forma" value="">
-              <div className="relative">
-                <select value={forma} onChange={e => setForma(e.target.value)}
-                  className="w-full bg-neutral-900 text-neutral-300 text-xs px-2 py-1.5 appearance-none cursor-pointer transition-colors"
-                  style={{ border: `1px solid ${pal.dim}cc` }}>
-                  {FORMAS.map(f => <option key={f}>{f}</option>)}
-                </select>
-                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-600 text-[10px] pointer-events-none">▾</span>
+        <div style={Wb.topRight}>
+          <button style={Wb.topBtn} onClick={exportSVG}>SVG</button>
+          <button style={Wb.topBtn} onClick={exportPNG}>PNG</button>
+          <button style={Wb.topBtnPrimary} onClick={savePreset}>Guardar</button>
+        </div>
+      </header>
+
+      {/* ── Body ── */}
+      <div style={Wb.body}>
+
+        {/* ── Sidebar ── */}
+        <nav style={Wb.sidebar}>
+          {STAGES.map((stage, i) => {
+            const active = stage.id === 'patron'
+            return (
+              <button
+                key={stage.id}
+                style={Wb.stageBtn(active)}
+                onClick={stage.action ?? undefined}
+                title={stage.label}
+              >
+                <span style={Wb.stageNum(active)}>{String(i + 1).padStart(2, '0')}</span>
+                <span style={Wb.stageLabel(active)}>{stage.label}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        {/* ── Canvas area ── */}
+        <div style={Wb.canvasArea}>
+          {activeEntry && (
+            <div style={Wb.corpusBadge}>
+              <img
+                src={corpusImgSrc(activeEntry)} alt={activeEntry.id}
+                onError={e => {e.currentTarget.onerror=null; e.currentTarget.style.display='none'}}
+                style={Wb.corpusBadgeThumb}
+              />
+              <div style={Wb.corpusBadgeMeta}>
+                <span style={Wb.corpusBadgeId}>{activeEntry.id}</span>
+                <span style={Wb.corpusBadgeTip}>{activeEntry.tipologia?.slice(0, 28)}</span>
               </div>
-            </ControlRow>
+            </div>
+          )}
+          <div style={Wb.canvasFrame}>
+            <GridPreview
+              forma={forma} densidad={densidad} variacion={variacion} paleta={paleta}
+              svgRef={svgRef} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}
+            />
+          </div>
+        </div>
 
-            <ControlRow label="Densidad" value={densidad}>
-              <input type="range" min={2} max={12} value={densidad}
-                onChange={e => setDensidad(Number(e.target.value))}
-                className="w-full" style={{ accentColor: pal.dot }} />
-            </ControlRow>
+        {/* ── Right panel ── */}
+        <aside style={Wb.panel}>
+          <div style={Wb.panelInner}>
 
-            <ControlRow label="Variación" value={`${variacion}%`}>
-              <input type="range" min={0} max={100} value={variacion}
-                onChange={e => setVariacion(Number(e.target.value))}
-                className="w-full" style={{ accentColor: pal.dot }} />
-            </ControlRow>
-
-            <div style={{ borderTop: `1px solid ${pal.dim}80` }} />
-
-            <div className="space-y-3">
-              <span className="text-[9px] tracking-[0.24em] uppercase text-neutral-600">Paleta</span>
-              <div className="flex flex-col gap-1">
-                {Object.entries(PALETAS).map(([key, p]) => (
-                  <button key={key} onClick={() => setPaleta(key)}
-                    className="flex items-center justify-between text-xs px-3 py-2 transition-colors duration-150"
-                    style={{
-                      border: paleta === key ? `1px solid ${pal.mid}80` : '1px solid transparent',
-                      background: paleta === key ? pal.surface : 'transparent',
-                      color: paleta === key ? '#e0e0e0' : '#666666',
-                    }}>
-                    <span className="flex items-center gap-2.5">
-                      <span className="inline-block w-2 h-2 rounded-full flex-shrink-0"
-                        style={{ background: p.dot }} />
-                      {p.label}
-                    </span>
-                    {paleta === key && <span className="text-[8px]" style={{ color: pal.mid }}>◆</span>}
+            {/* 01 Forma */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>01</span>
+                <span style={Wb.sectionTitle}>Forma</span>
+                <div style={Wb.sectionLine}/>
+              </div>
+              <div style={Wb.formaGrid}>
+                {FORMAS.map(f => (
+                  <button key={f} style={Wb.formaTile(forma===f, pal.dot)} onClick={() => setForma(f)}>
+                    <div style={Wb.formaTileIcon(forma===f, pal.dot)}>{FORMA_ICONS[f]}</div>
+                    <span style={Wb.formaTileLabel(forma===f)}>{f}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div style={{ borderTop: `1px solid ${pal.dim}80` }} />
+            <div style={Wb.divider}/>
 
-            <div className="flex flex-col gap-2">
-              <button onClick={exportSVG}
-                className="text-[9px] tracking-[0.22em] uppercase px-3 py-2 transition-colors duration-150 text-left"
-                style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
-                Exportar SVG
-              </button>
-              <button onClick={exportPNG}
-                className="text-[9px] tracking-[0.22em] uppercase px-3 py-2 transition-colors duration-150 text-left"
-                style={{ color: pal.dot, border: `1px solid ${pal.dim}cc` }}>
-                Exportar PNG
-              </button>
-            </div>
-
-            <div style={{ borderTop: `1px solid ${pal.dim}80` }} />
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] tracking-[0.24em] uppercase text-neutral-600">Presets</span>
-                <button
-                  onClick={savePreset}
-                  disabled={presets.length >= PRESET_MAX}
-                  className="text-[9px] tracking-widest uppercase transition-colors duration-150"
-                  style={{ color: presets.length >= PRESET_MAX ? '#333' : pal.mid }}>
-                  Guardar
-                </button>
+            {/* 02 Paleta */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>02</span>
+                <span style={Wb.sectionTitle}>Paleta</span>
+                <div style={Wb.sectionLine}/>
               </div>
-              <div className="flex flex-col gap-0.5 max-h-36 overflow-y-auto">
-                {presets.length === 0
-                  ? <span className="text-[10px] text-neutral-700 px-1">—</span>
-                  : presets.map(p => (
-                    <div key={p.id}
-                      className="flex items-center justify-between group px-2 py-1.5 cursor-pointer transition-colors duration-100"
-                      style={{ background: 'transparent' }}
-                      onMouseEnter={e => e.currentTarget.style.background = pal.dim + '44'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                      onClick={() => loadPreset(p)}>
-                      <span className="text-[10px] text-neutral-400 truncate pr-2 leading-none">{p.name}</span>
-                      <button
-                        onClick={e => { e.stopPropagation(); deletePreset(p.id) }}
-                        className="text-[9px] text-neutral-700 hover:text-neutral-400 transition-colors duration-100 flex-shrink-0 leading-none">
-                        ×
-                      </button>
-                    </div>
-                  ))
-                }
+              <div style={Wb.paletteRow}>
+                {Object.entries(PALETAS).map(([key, p]) => (
+                  <div key={key} style={Wb.paletteSwatch(paleta===key, p.swatch)} onClick={() => setPaleta(key)} title={p.label}>
+                    <span style={Wb.paletteLabel}>{p.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
+
+            <div style={Wb.divider}/>
+
+            {/* 03 Parámetros */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>03</span>
+                <span style={Wb.sectionTitle}>Parámetros</span>
+                <div style={Wb.sectionLine}/>
+              </div>
+              <div style={{display:'flex',flexDirection:'column',gap:'16px'}}>
+                <Slider label="Densidad" value={densidad} min={2} max={12} onChange={setDensidad}/>
+                <Slider label="Variación" value={variacion} min={0} max={100} onChange={setVariacion} format={v => `${v}%`}/>
+              </div>
+            </div>
+
+            <div style={Wb.divider}/>
+
+            {/* 04 Conexiones */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>04</span>
+                <span style={Wb.sectionTitle}>Conexiones</span>
+                <div style={Wb.sectionLine}/>
+              </div>
+              <Segmented
+                value={connectionStyle} onChange={setConnectionStyle}
+                options={[{label:'Lineal',value:'linear'},{label:'Curva',value:'curved'},{label:'Ninguna',value:'none'}]}
+              />
+            </div>
+
+            {/* 05 Módulo */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>05</span>
+                <span style={Wb.sectionTitle}>Módulo</span>
+                <div style={Wb.sectionLine}/>
+              </div>
+              <Segmented
+                value={moduleFamily} onChange={setModuleFamily}
+                options={[{label:'Rectángulo',value:'rect'},{label:'Círculo',value:'circle'}]}
+              />
+            </div>
+
+            <div style={Wb.divider}/>
+
+            {/* 06 Excepción */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>06</span>
+                <span style={Wb.sectionTitle}>Excepción</span>
+                <div style={Wb.sectionLine}/>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'4px'}}>
+                {EXCEPTIONS.map(o => (
+                  <button key={o.value}
+                    style={Wb.exceptionBtn(grammar.exception === o.value, pal.dot)}
+                    onClick={() => setGrammar(g => ({...g, exception: o.value}))}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+          </div>
+
+          <div style={Wb.panelFooter}>
+            <button style={Wb.btnSecondary} onClick={exportSVG}>SVG</button>
+            <button style={Wb.btnSecondary} onClick={exportPNG}>PNG</button>
+            <button style={Wb.btnPrimary} onClick={savePreset}>Guardar</button>
           </div>
         </aside>
       </div>
-    </div>
-  )
-}
 
-// ─── App shell ────────────────────────────────────────────────────────────────
-export default function App() {
-  const [view, setView] = useState('home')
-  const [visible, setVisible] = useState(true)
-  const [pendingTranslation, setPendingTranslation] = useState(null)
-  const [activeSource, setActiveSource] = useState(null)
+      {/* ── Bottom strip ── */}
+      <div style={Wb.strip}>
 
-  const navigate = (target) => {
-    setVisible(false)
-    setTimeout(() => { setView(target); setVisible(true) }, 200)
-  }
+        {/* Card: Referencia del corpus */}
+        <div style={Wb.stripCard('248px')}>
+          <p style={Wb.stripTitle}>Referencia del corpus</p>
+          {activeEntry
+            ? (
+              <div style={{display:'flex',gap:'10px',height:'calc(100% - 22px)',overflow:'hidden'}}>
+                <img
+                  src={corpusImgSrc(activeEntry)} alt={activeEntry.id}
+                  onError={e => {e.currentTarget.onerror=null; e.currentTarget.style.opacity='0.2'}}
+                  style={{height:'100%',width:'auto',objectFit:'cover',flexShrink:0,maxWidth:'80px',display:'block',filter:'saturate(0.75)'}}
+                />
+                <div style={{display:'flex',flexDirection:'column',gap:'4px',minWidth:0,flex:1,overflow:'hidden'}}>
+                  <span style={{fontSize:'9px',letterSpacing:'0.12em',textTransform:'uppercase',color:'var(--accent)',fontFamily:"'Space Mono',monospace"}}>{activeEntry.id}</span>
+                  <span style={{fontSize:'10px',color:'var(--text)',fontFamily:"'Space Mono',monospace",lineHeight:1.4,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{activeEntry.tipologia}</span>
+                  <span style={{fontSize:'8px',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace",lineHeight:1.5,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{activeEntry.composicion}</span>
+                  <button onClick={() => setCorpusOpen(true)} style={{marginTop:'auto',fontSize:'8px',letterSpacing:'0.08em',color:'var(--text-mid)',background:'none',border:'none',cursor:'pointer',padding:0,fontFamily:"'Space Mono',monospace",textAlign:'left'}}>Cambiar →</button>
+                </div>
+              </div>
+            )
+            : (
+              <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'calc(100% - 22px)',gap:'8px'}}>
+                <p style={{fontSize:'8px',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace",textAlign:'center',lineHeight:1.6}}>Sin pieza activa</p>
+                <button onClick={() => setCorpusOpen(true)} style={{fontSize:'8px',letterSpacing:'0.1em',textTransform:'uppercase',color:'var(--text-mid)',background:'none',border:'1px solid var(--border)',cursor:'pointer',padding:'4px 10px',borderRadius:'2px',fontFamily:"'Space Mono',monospace"}}>Abrir corpus</button>
+              </div>
+            )
+          }
+        </div>
 
-  const handleApplyTranslation = (t, source = null) => {
-    setPendingTranslation(t)
-    setActiveSource(source)
-    navigate('lab')
-  }
+        {/* Card: Gramática activa */}
+        <div style={Wb.stripCard('212px')}>
+          <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'8px'}}>
+            <p style={{...Wb.stripTitle,marginBottom:0}}>Gramática activa</p>
+            <span style={{fontSize:'7px',letterSpacing:'0.1em',textTransform:'uppercase',color:'var(--accent)',fontFamily:"'Space Mono',monospace",background:'var(--surface-raised)',border:'1px solid var(--border)',padding:'2px 6px',borderRadius:'10px'}}>{grammar.compositionRegime}</span>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:'5px'}}>
+            <Meter label="centro"    value={(grammar.centerBias - 0.3) / 2.2}/>
+            <Meter label="jerarquía" value={grammar.upperHierarchy}/>
+            <Meter label="simetría"  value={grammar.symmetryStrength}/>
+            <Meter label="acción"    value={grammar.centralAction}/>
+            <Meter label="base"      value={grammar.baseMass}/>
+          </div>
+        </div>
 
-  return (
-    <div style={{
-      opacity: visible ? 1 : 0,
-      transform: visible ? 'translateY(0)' : 'translateY(6px)',
-      transition: 'opacity 200ms ease, transform 200ms ease',
-    }}>
-      {view === 'home'
-        ? <HomeView onEnter={() => navigate('lab')} />
-        : view === 'corpus'
-        ? <CorpusBrowser onBack={() => navigate('lab')} onApply={handleApplyTranslation} />
-        : <LabView
-            onBack={() => navigate('home')}
-            onCorpus={() => navigate('corpus')}
-            translation={pendingTranslation}
-            onTranslationApplied={() => setPendingTranslation(null)}
-            activeSource={activeSource}
-          />
-      }
+        {/* Card: Presets guardados */}
+        <div style={{...Wb.stripCard(),flex:1,minWidth:'200px'}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'8px'}}>
+            <p style={{...Wb.stripTitle,marginBottom:0}}>Variaciones guardadas</p>
+            <button onClick={savePreset} style={{fontSize:'8px',letterSpacing:'0.1em',textTransform:'uppercase',background:'none',border:'none',cursor:'pointer',color:'var(--text-mid)',fontFamily:"'Space Mono',monospace",padding:0}}>+ Guardar</button>
+          </div>
+          <div style={Wb.presetsWrap}>
+            {presets.length === 0
+              ? <p style={{fontSize:'8px',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace",lineHeight:1.6}}>Ninguna guardada aún. Ajusta los parámetros y guarda una variación.</p>
+              : presets.map(p => (
+                  <div key={p.id} style={Wb.presetChip} onClick={() => loadPreset(p)}>
+                    <div style={Wb.presetDot(PALETAS[p.paleta]?.dot ?? '#888')}/>
+                    <span>{p.name}</span>
+                    <button style={Wb.presetDelete} onClick={e => {e.stopPropagation(); deletePreset(p.id)}}>×</button>
+                  </div>
+                ))
+            }
+          </div>
+        </div>
+
+        {/* Card: Mapeo al volumen */}
+        <div style={Wb.stripCard('208px')}>
+          <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'8px'}}>
+            <p style={{...Wb.stripTitle,marginBottom:0}}>Mapeo al volumen</p>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:'5px'}}>
+            {[
+              {label:'masa core',  v: sdfParams.coreMass},
+              {label:'compresión', v: sdfParams.radialCompression},
+              {label:'torsión',    v: sdfParams.twistAmount},
+              {label:'curvatura',  v: sdfParams.bendAmount},
+              {label:'escala',     v: sdfParams.primaryVolumeScale},
+            ].map(({label, v}) => (
+              <div key={label} style={{display:'grid',gridTemplateColumns:'68px 1fr 24px',gap:'5px',alignItems:'center'}}>
+                <span style={{fontSize:'7px',letterSpacing:'0.07em',textTransform:'uppercase',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace"}}>{label}</span>
+                <div style={{height:'3px',background:'var(--bg)',borderRadius:'2px',overflow:'hidden'}}>
+                  <div style={{width:`${Math.round(clamp01(v)*100)}%`,height:'100%',background:'var(--accent)',opacity:0.6}}/>
+                </div>
+                <span style={{fontSize:'7px',color:'var(--text-mid)',fontVariantNumeric:'tabular-nums',fontFamily:"'Space Mono',monospace",textAlign:'right'}}>{Math.round(clamp01(v)*100)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Card: Volumen 3D CTA */}
+        <div style={{...Wb.stripCard('148px'),alignItems:'flex-start',justifyContent:'space-between'}}>
+          <p style={Wb.stripTitle}>Volumen 3D</p>
+          <div style={{flex:1,display:'flex',flexDirection:'column',justifyContent:'center',gap:'8px'}}>
+            <p style={{fontSize:'9px',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace",lineHeight:1.6}}>Explora la gramática como forma isométrica</p>
+            <button
+              onClick={onVolume}
+              style={{alignSelf:'flex-start',fontSize:'8px',letterSpacing:'0.12em',textTransform:'uppercase',color:'var(--surface)',background:'var(--text)',border:'none',cursor:'pointer',padding:'6px 12px',borderRadius:'2px',fontFamily:"'Space Mono',monospace",transition:'opacity 150ms'}}
+            >
+              Abrir →
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      {corpusOpen && <CorpusDrawer entries={entries} activeId={activeEntry?.id} onSelect={applyEntry} onClose={() => setCorpusOpen(false)}/>}
     </div>
   )
 }

@@ -126,7 +126,7 @@ function deriveCompactness(entry) {
 
 function deriveSymmetry(entry) {
   const sim = (entry.simetria ?? '').toLowerCase()
-  return sim === 'alta' ? 'bilateral' : 'free'
+  return sim.includes('alta') || sim.includes('bilateral') ? 'bilateral' : 'free'
 }
 
 function deriveUpperHierarchy(entry) {
@@ -163,8 +163,8 @@ function deriveBaseMass(entry) {
 
 function deriveSymmetryStrength(entry) {
   const sim = (entry.simetria ?? '').toLowerCase()
-  if (sim === 'alta')  return 0.85
-  if (sim === 'media') return 0.45
+  if (sim.includes('alta') || sim.includes('bilateral')) return 0.85
+  if (sim.includes('media')) return 0.45
   return 0.10
 }
 
@@ -210,8 +210,8 @@ function deriveSemanticOperations(entry) {
       : composicion.includes('frontal')                                       ? 0.55
       : 0.20,
 
-    ceremonial_concentration: (densidad === 'alta' && motivos.includes('tocado')) ? 0.80
-      : densidad === 'alta'                                                        ? 0.55
+    ceremonial_concentration: (densidad.includes('alta') && motivos.includes('tocado')) ? 0.80
+      : densidad.includes('alta')                                                        ? 0.55
       : (motivos.includes('ceremonial') || motivos.includes('ritual'))             ? 0.60
       : 0.20,
 
@@ -225,8 +225,8 @@ function deriveSemanticOperations(entry) {
       : simetria === 'baja'                                                                                         ? 0.40
       : 0.15,
 
-    dual_balance: (simetria === 'alta' && composicion.includes('bipartita')) ? 0.85
-      : simetria === 'alta'                                                   ? 0.65
+    dual_balance: ((simetria.includes('alta') || simetria.includes('bilateral')) && composicion.includes('bipartita')) ? 0.85
+      : (simetria.includes('alta') || simetria.includes('bilateral'))                                                   ? 0.65
       : composicion.includes('bipartita')                                     ? 0.55
       : 0.20,
 
@@ -320,6 +320,7 @@ const REGIME_OVERRIDES = {
   'jc_001': 'axial',
   'jc_003': 'radial',
   'jc_004': 'clustered',
+  'jc_008': 'radial',
   'jc_010': 'banded',
   // jc_013 y jc_017: logica_formal no matchea keywords → override manual
   'jc_013': 'radial',    // motivo palmar con espiral central → sistema radial centrípeto
@@ -333,6 +334,51 @@ function deriveRegime(entry) {
   if (logica === 'organico') return 'clustered'
   if (logica === 'modular')  return 'banded'
   return 'axial'
+}
+
+const LAB_RULE_OVERRIDES = {
+  'jc_008': {
+    modo_lab_sugerido     : 'Radial',
+    composition_regime    : 'radial',
+    center_bias           : 2.1,
+    connection_style      : 'curved',
+    module_family         : 'circle',
+    compactness           : 0.72,
+    symmetry              : 'free',
+    upper_hierarchy       : 0.74,
+    cranial_expansion     : 0.62,
+    central_action        : 0.78,
+    base_mass             : 0.25,
+    symmetry_strength     : 0.34,
+    ornament_distribution : 'peripheral',
+    output_behavior       : 'dense_ceremonial',
+    exception             : 'ruptura',
+  },
+}
+
+function deriveOutputBehavior(entry, semanticOps, morphologyProfile) {
+  if (LAB_RULE_OVERRIDES[entry.id]?.output_behavior) return LAB_RULE_OVERRIDES[entry.id].output_behavior
+
+  const densidad = (entry.densidad_visual ?? '').toLowerCase()
+  const simetria = (entry.simetria ?? '').toLowerCase()
+  const logica = (entry.logica_formal ?? '').toLowerCase()
+  const peso = (entry.peso_visual ?? '').toLowerCase()
+
+  if (
+    densidad.includes('alta') ||
+    peso.includes('superior') ||
+    (semanticOps.ceremonial_concentration ?? 0) > 0.58 ||
+    (semanticOps.rank_display ?? 0) > 0.58
+  ) return 'dense_ceremonial'
+
+  if (
+    simetria.includes('baja') ||
+    logica.includes('organico') ||
+    morphologyProfile === 'lateral' ||
+    (semanticOps.transformative_tension ?? 0) > 0.48
+  ) return 'light_structure'
+
+  return 'dispersed_constellation'
 }
 
 // ─── derivedProfile ───────────────────────────────────────────────────────────
@@ -364,6 +410,7 @@ export function buildDerivedProfile(entry) {
   const morphologyProfile = classifyProfile(entry)
   const morphology        = applyProfile(morphologyProfile, entry)
   const semanticOps       = deriveSemanticOperations(entry)
+  const labOverride       = LAB_RULE_OVERRIDES[entry.id] ?? {}
 
   return {
     id            : `profile_${entry.id}`,
@@ -382,23 +429,25 @@ export function buildDerivedProfile(entry) {
     zone_profile       : deriveZoneProfile(semanticOps),
 
     labSuggestion: {
-      modo_lab_sugerido  : entry.modo_lab_sugerido  ?? null,
+      modo_lab_sugerido  : labOverride.modo_lab_sugerido ?? entry.modo_lab_sugerido ?? null,
       paleta_sugerida    : entry.paleta_sugerida     ?? null,
       densidad_sugerida  : entry.densidad_sugerida   ?? null,
       variacion_sugerida : entry.variacion_sugerida  ?? null,
-      center_bias        : morphology.center_bias,
-      connection_style   : morphology.connection_style,
-      module_family      : morphology.module_family,
-      composition_regime : deriveRegime(entry),
+      center_bias        : labOverride.center_bias        ?? morphology.center_bias,
+      connection_style   : labOverride.connection_style   ?? morphology.connection_style,
+      module_family      : labOverride.module_family      ?? morphology.module_family,
+      composition_regime : labOverride.composition_regime ?? deriveRegime(entry),
       vertical_bias         : deriveVerticalBias(entry),
-      compactness           : deriveCompactness(entry),
-      symmetry              : deriveSymmetry(entry),
-      upper_hierarchy       : deriveUpperHierarchy(entry),
-      cranial_expansion     : deriveCranialExpansion(entry),
-      central_action        : deriveCentralAction(entry),
-      base_mass             : deriveBaseMass(entry),
-      symmetry_strength     : deriveSymmetryStrength(entry),
-      ornament_distribution : deriveOrnamentDistribution(entry),
+      compactness           : labOverride.compactness           ?? deriveCompactness(entry),
+      symmetry              : labOverride.symmetry              ?? deriveSymmetry(entry),
+      upper_hierarchy       : labOverride.upper_hierarchy       ?? deriveUpperHierarchy(entry),
+      cranial_expansion     : labOverride.cranial_expansion     ?? deriveCranialExpansion(entry),
+      central_action        : labOverride.central_action        ?? deriveCentralAction(entry),
+      base_mass             : labOverride.base_mass             ?? deriveBaseMass(entry),
+      symmetry_strength     : labOverride.symmetry_strength     ?? deriveSymmetryStrength(entry),
+      ornament_distribution : labOverride.ornament_distribution ?? deriveOrnamentDistribution(entry),
+      output_behavior       : deriveOutputBehavior(entry, semanticOps, morphologyProfile),
+      exception             : labOverride.exception ?? null,
     },
 
     metadata: {
