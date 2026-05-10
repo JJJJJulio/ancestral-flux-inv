@@ -30,12 +30,15 @@ html, body, #root {
 
 input[type=range] {
   -webkit-appearance: none;
-  width: 100%;
+  --range-thumb-space: 10px;
+  width: calc(100% - 20px);
   height: 2px;
+  margin: 0 var(--range-thumb-space);
   background: var(--border);
   border-radius: 1px;
   outline: none;
   cursor: pointer;
+  box-sizing: border-box;
 }
 input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none;

@@ -62,6 +62,9 @@ const DEFAULT_GRAMMAR = {
   zoneProfile: null,
   exception: 'none',
   outputBehavior: 'light_structure',
+  formalFamily: 'anthropomorphic_axis',
+  morphology3d: null,
+  sourceEntryId: null,
 }
 
 function normalizeLabTranslation(t) {
@@ -89,6 +92,9 @@ function normalizeLabTranslation(t) {
       zoneProfile: t.zone_profile ?? DEFAULT_GRAMMAR.zoneProfile,
       exception: t.exception ?? DEFAULT_GRAMMAR.exception,
       outputBehavior: t.output_behavior ?? DEFAULT_GRAMMAR.outputBehavior,
+      formalFamily: t.formal_family ?? DEFAULT_GRAMMAR.formalFamily,
+      morphology3d: t.morphology3d ?? null,
+      sourceEntryId: t.source_entry_id ?? null,
     },
   }
 }
@@ -1077,7 +1083,7 @@ function HomeView({ onEnter }) {
         <div style={{
           padding:'72px 64px 0 72px', display:'flex', flexDirection:'column', justifyContent:'center',
         }}>
-          <div style={{opacity:0, animation:'fadeUp 0.7s 0.1s ease forwards'}}>
+          <div>
             <p style={{fontSize:9, letterSpacing:'0.20em', textTransform:'uppercase', color:T.accent, marginBottom:10, fontWeight:400}}>
               Laboratorio Generativo
             </p>
@@ -1153,7 +1159,6 @@ function HomeView({ onEnter }) {
             background:T.surface, border:`1px solid ${T.border}`, borderRadius:2,
             padding:'14px 16px', width:160,
             boxShadow:'0 2px 16px rgba(28,21,16,0.07)',
-            opacity:0, animation:'fadeIn 0.7s 0.6s ease forwards',
           }}>
             <div style={{
               width:20, height:20, border:`1px solid ${T.border}`, borderRadius:2,
@@ -1173,7 +1178,6 @@ function HomeView({ onEnter }) {
             style={{
               maxHeight:'78vh', maxWidth:'90%',
               objectFit:'contain', display:'block',
-              opacity:0, animation:'fadeUp 0.8s 0.3s ease forwards',
               filter:'drop-shadow(0 24px 48px rgba(80,50,24,0.16))',
             }}
             onError={e=>{e.currentTarget.style.display='none'}}
@@ -1201,11 +1205,6 @@ function HomeView({ onEnter }) {
           <span style={{width:5,height:5,borderRadius:'50%',background:T.accent,display:'inline-block'}}/>
         </span>
       </footer>
-
-      <style>{`
-        @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
-      `}</style>
     </div>
   )
 }

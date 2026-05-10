@@ -1,3 +1,5 @@
+import { corpusEntryToMorphology } from './corpus-to-morphology.js'
+
 // ─── Capa de traducción corpus → motor ───────────────────────────────────────
 // Punto único de entrada para toda traducción de entradas del corpus
 // a parámetros del laboratorio.
@@ -176,6 +178,52 @@ function deriveOrnamentDistribution(entry) {
   if (motivos.includes('periférico') || motivos.includes('borde')) return 'peripheral'
   if (peso.includes('central') && motivos.length > 2) return 'central'
   return 'none'
+}
+
+// ─── deriveFormalFamily ───────────────────────────────────────────────────────
+// Maps corpus entry fields to one of 6 structural archetypes that drive
+// 3D silhouette geometry via corpus-to-3d-profile.js.
+//
+// Priority order (first match wins):
+//   compressed_core       → sellos, placas, objetos planares, motivos abstractos
+//   ceremonial_vessel     → vasijas y contenedores
+//   modular_pattern_volume→ lógica orgánica con alta densidad modular
+//   mask_frontality       → peto+tocado bilateral o tocado+orejeras bilateral
+//   open_crown            → superestructuras, figuras reclinadas, objetos tubulares
+//   anthropomorphic_axis  → default (figura humana con eje vertical)
+
+function deriveFormalFamily(entry) {
+  const tipo    = (entry.tipologia          ?? '').toLowerCase()
+  const logica  = (entry.logica_formal      ?? '').toLowerCase()
+  const simetria = (entry.simetria          ?? '').toLowerCase()
+  const dens    = (entry.densidad_visual    ?? '').toLowerCase()
+  const formas  = (entry.formas_dominantes  ?? []).join(' ').toLowerCase()
+  const motivos = (entry.motivos            ?? []).join(' ').toLowerCase()
+
+  if (tipo.includes('sello') || tipo.includes('placa'))
+    return 'compressed_core'
+  // 'motivo palmar' / 'motivo abstracto' in motivos → flat stamp/seal
+  if (motivos.includes('motivo palmar') || motivos.includes('motivo abstracto'))
+    return 'compressed_core'
+  // tipología contains 'motivo' but NOT a figurine/figure → abstract stamp/module
+  if (tipo.includes('motivo') && !tipo.includes('figura') && !tipo.includes('figurin'))
+    return 'compressed_core'
+  // Note: 'objeto antropomorfo' is deliberately NOT compressed_core — it can be volumetric
+  if (tipo.includes('vasija') || tipo.includes('contenedor'))
+    return 'ceremonial_vessel'
+  if (motivos.includes('revestimiento'))
+    return 'modular_pattern_volume'
+  if (logica.includes('organico') && dens.includes('alta') && formas.includes('módulo'))
+    return 'modular_pattern_volume'
+  if ((motivos.includes('tocado') && motivos.includes('orejeras')) && simetria.includes('alta'))
+    return 'mask_frontality'
+  if ((motivos.includes('peto') && motivos.includes('tocado')) && simetria.includes('alta'))
+    return 'mask_frontality'
+  if (motivos.includes('superestructura') || motivos.includes('objeto tubular'))
+    return 'open_crown'
+  if (tipo.includes('reclinada') || tipo.includes('prona'))
+    return 'open_crown'
+  return 'anthropomorphic_axis'
 }
 
 // ─── semantic_operations ─────────────────────────────────────────────────────
@@ -429,6 +477,7 @@ export function buildDerivedProfile(entry) {
     zone_profile       : deriveZoneProfile(semanticOps),
 
     labSuggestion: {
+      source_entry_id    : entry.id,
       modo_lab_sugerido  : labOverride.modo_lab_sugerido ?? entry.modo_lab_sugerido ?? null,
       paleta_sugerida    : entry.paleta_sugerida     ?? null,
       densidad_sugerida  : entry.densidad_sugerida   ?? null,
@@ -448,6 +497,8 @@ export function buildDerivedProfile(entry) {
       ornament_distribution : labOverride.ornament_distribution ?? deriveOrnamentDistribution(entry),
       output_behavior       : deriveOutputBehavior(entry, semanticOps, morphologyProfile),
       exception             : labOverride.exception ?? null,
+      formal_family         : deriveFormalFamily(entry),
+      morphology3d          : corpusEntryToMorphology(entry),
     },
 
     metadata: {
