@@ -13,14 +13,41 @@ function derivedColor(colorVar) {
   return BASE_COLOR.clone().lerp(HOT_COLOR, colorVar ?? 0.5)
 }
 
+// ── Intensidad textura: mapa bump procedural multioctava ─────────────────────
+// CanvasTexture (RGBA vía canvas 2D) — máxima compatibilidad WebGL1/2.
+// Cuatro octavas trigonométricas apróximan grano cerámico / poro / huella de tool.
+function makeBumpTexture(size = 256) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')
+  const img = ctx.createImageData(size, size)
+  const d   = img.data
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = x / size, ny = y / size
+      const v = 0.50 * Math.sin(nx * 12.1 + ny *  7.3) * Math.cos(ny * 11.2 - nx *  5.7)
+              + 0.25 * Math.sin(nx * 23.4 - ny * 19.1) * Math.cos(ny * 22.8 + nx * 17.3)
+              + 0.12 * Math.sin(nx * 41.7 + ny * 37.2) * Math.cos(ny * 43.1 - nx * 39.4)
+              + 0.06 * Math.sin(nx * 79.2 - ny * 71.5) * Math.cos(ny * 83.4 + nx * 67.8)
+      const val = Math.round((v * 0.5 + 0.5) * 255)
+      const i = (y * size + x) * 4
+      d[i] = d[i + 1] = d[i + 2] = val; d[i + 3] = 255
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(6, 6)
+  return tex
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Controles conectados (via glbControls prop):
 //   rugosidad           → mat.roughness             0.10 (pulido) → 1.0 (mate)
 //   brillo superficial  → mat.envMapIntensity        1.2 → 6.7
 //                         mat.metalness              0   → 0.12
 //   variación cromática → mat.color  lerp parchment → terracota (0–1)
-//   intensidad textura  → mat.emissiveIntensity      0   → 0.55  (glow ámbar cálido)
-//                         + mat.roughness nudge      seca la superficie en alto
+//   intensidad textura  → mat.bumpScale              0   → 0.08  (grano cerámico real)
 // ─────────────────────────────────────────────────────────────────────────────
 export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
   const mountRef    = useRef(null)
@@ -81,7 +108,8 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
     resize()
     window.addEventListener('resize', resize)
 
-    stateRef.current = { renderer, scene, camera, group, render, resize, meshMaterials: [] }
+    const bumpTexture = makeBumpTexture()
+    stateRef.current = { renderer, scene, camera, group, render, resize, meshMaterials: [], bumpTexture }
 
     const loader = new GLTFLoader()
     loader.load(
@@ -103,13 +131,14 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
         const initRoughness  = gc.roughness      ?? 0.92
         const initMetalness  = (gc.sheen ?? 0)   * 0.12
         const initEnvMapInt  = 1.2 + (gc.sheen ?? 0) * 5.5
-        const initEmissive   = (gc.texIntensity ?? 0.5) * 0.55
+        const initBumpScale  = (gc.texIntensity ?? 0.5) * 0.08  // textura real: 0 liso → 0.08 grano cerámico
 
         // ── Material cloning: one MeshStandardMaterial per mesh ────────────────
         // Each mesh gets an independent cloned material so Surface sliders can
         // update every mesh in meshMaterials[] without sharing state.
         // Only the albedo map (map) is preserved from the original GLB material;
         // all other properties are controlled by glbControls sliders.
+        const { bumpTexture } = stateRef.current
         const materials = []
         model.traverse(child => {
           if (!child.isMesh) return
@@ -120,7 +149,9 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
             metalness:         initMetalness,
             envMapIntensity:   initEnvMapInt,
             emissive:          new THREE.Color(0xb06428),
-            emissiveIntensity: initEmissive,
+            emissiveIntensity: 0.05,   // sutil calidez constante, no controlada por slider
+            bumpMap:           bumpTexture,  // grano cerámico procedural
+            bumpScale:         initBumpScale,
           })
           child.material = mat
           materials.push(mat)
@@ -138,12 +169,11 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
 
         if (import.meta.env.DEV) {
           console.log(
-            '[JC GLB] baseline — meshes registered:', materials.length,
+            '[JC GLB] meshes:', materials.length,
             '| albedo maps:', materials.filter(m => m.map).length,
-            '| slider defaults: roughness', initRoughness.toFixed(2),
-            'sheen', (initMetalness / 0.12).toFixed(3),
-            'colorVar', (gc.colorVar ?? 0.78).toFixed(2),
-            'texIntensity', (gc.texIntensity ?? 0.5).toFixed(2)
+            '| bump:', !!bumpTexture,
+            '| roughness', initRoughness.toFixed(2),
+            '| bumpScale', initBumpScale.toFixed(3)
           )
         }
 
@@ -155,6 +185,7 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
 
     return () => {
       window.removeEventListener('resize', resize)
+      bumpTexture.dispose()
       renderer.dispose()
       renderer.domElement.remove()
       stateRef.current = null
@@ -182,19 +213,19 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
     if (!s?.meshMaterials.length) return
     const gc = glbControls ?? {}
 
-    const roughness   = gc.roughness    ?? 0.92
-    const metalness   = (gc.sheen ?? 0) * 0.12
-    const envMapInt   = 1.2 + (gc.sheen ?? 0) * 5.5
-    const color       = derivedColor(gc.colorVar)
-    const emissiveInt = (gc.texIntensity ?? 0.5) * 0.55
+    const roughness  = gc.roughness    ?? 0.92
+    const metalness  = (gc.sheen ?? 0) * 0.12
+    const envMapInt  = 1.2 + (gc.sheen ?? 0) * 5.5
+    const color      = derivedColor(gc.colorVar)
+    const bumpScale  = (gc.texIntensity ?? 0.5) * 0.08  // 0 liso → 0.08 grano cerámico visible
 
     for (const mat of s.meshMaterials) {
       mat.roughness         = roughness
       mat.metalness         = metalness
       mat.envMapIntensity   = envMapInt
       mat.color.copy(color)
-      mat.emissive.set(0xb06428)
-      mat.emissiveIntensity = emissiveInt
+      mat.emissiveIntensity = 0.05   // calidez constante, no controlada por slider
+      mat.bumpScale         = bumpScale
     }
     s.render()
   }, [glbControls])
