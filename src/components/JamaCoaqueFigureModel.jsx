@@ -105,12 +105,17 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
         const initEnvMapInt  = 1.2 + (gc.sheen ?? 0) * 5.5
         const initEmissive   = (gc.texIntensity ?? 0.5) * 0.55
 
+        // ── Material cloning: one MeshStandardMaterial per mesh ────────────────
+        // Each mesh gets an independent cloned material so Surface sliders can
+        // update every mesh in meshMaterials[] without sharing state.
+        // Only the albedo map (map) is preserved from the original GLB material;
+        // all other properties are controlled by glbControls sliders.
         const materials = []
         model.traverse(child => {
           if (!child.isMesh) return
           const mat = new THREE.MeshStandardMaterial({
             color:             initColor,
-            map:               child.material?.map ?? null,
+            map:               child.material?.map ?? null,  // preserve albedo texture
             roughness:         initRoughness,
             metalness:         initMetalness,
             envMapIntensity:   initEnvMapInt,
@@ -121,13 +126,26 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
           materials.push(mat)
         })
 
+        // ── CRITICAL: adds model to the scene graph ──────────────────────────
+        // Without this line the scene renders empty (only clearColor visible).
+        // Must come before render() and after traverse so geometry is in scene.
         group.add(model)
+
+        // ── CRITICAL: registers materials for slider updates ─────────────────
+        // The material useEffect reads stateRef.current.meshMaterials to apply
+        // glbControls changes. If this is missing, sliders have no effect.
         stateRef.current.meshMaterials = materials
 
-        console.log(
-          '[JC GLB] meshes:', materials.length,
-          materials.map(m => ({ albedo: !!m.map }))
-        )
+        if (import.meta.env.DEV) {
+          console.log(
+            '[JC GLB] baseline — meshes registered:', materials.length,
+            '| albedo maps:', materials.filter(m => m.map).length,
+            '| slider defaults: roughness', initRoughness.toFixed(2),
+            'sheen', (initMetalness / 0.12).toFixed(3),
+            'colorVar', (gc.colorVar ?? 0.78).toFixed(2),
+            'texIntensity', (gc.texIntensity ?? 0.5).toFixed(2)
+          )
+        }
 
         render()
       },
