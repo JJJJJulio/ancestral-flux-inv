@@ -1003,7 +1003,7 @@ const GLB_CONTROLS_DEFAULT = {
   scaleZ:       1.00,  // depth multiplier
   rotY:         0.00,  // extra yaw (rad)
   tiltX:        0.00,  // extra pitch (rad)
-  roughness:    0.92,
+  roughness:    0.68,
   sheen:        0.025,
   colorVar:     0.78,
   texIntensity: 0.50,
