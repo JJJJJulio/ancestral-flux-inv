@@ -1787,8 +1787,8 @@ export default function ThreeSdfLab({ onBack, grammar }) {
 
   useEffect(() => {
     const m = materialRef.current; if (!m) return
-    m.uniforms.uRotX.value = rotation.x
-    m.uniforms.uRotY.value = rotation.y
+    m.uniforms.uRotX.value = +rotation.x
+    m.uniforms.uRotY.value = +rotation.y
     requestRender()
   }, [requestRender, rotation])
 
