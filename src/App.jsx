@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import entriesData from '../corpus/entries.json'
 import { translateEntry as translateCorpusEntry } from './lib/corpus-translate.js'
+import PalmarModularSystem from './components/PalmarModularSystem.jsx'
 import {
   grammarStateToSdfInput,
   sdfParamsToShaderControls,
@@ -697,6 +698,20 @@ function buildPoints(forma, densidad, variacion, grammar=DEFAULT_GRAMMAR) {
 }
 
 function RenderForma({forma, points, pal, variacion, densidad, mouse, connectionStyle, moduleFamily='rect', grammar=DEFAULT_GRAMMAR}) {
+  if (grammar?.sourceEntryId === 'jc_013' && forma === 'Espiral') {
+    return (
+      <PalmarModularSystem
+        pal={pal}
+        densidad={densidad}
+        variacion={variacion}
+        mouse={mouse}
+        connectionStyle={connectionStyle}
+        moduleFamily={moduleFamily}
+        forma={forma}
+        grammar={grammar}
+      />
+    )
+  }
   if (!points.length) return null
   if (forma === 'Orgánico') return <OrganicSystem points={points} pal={pal} variacion={variacion} mouse={mouse} connectionStyle={connectionStyle}/>
   if (forma === 'Espiral') return <EspiralSystem points={points} pal={pal} mouse={mouse} connectionStyle={connectionStyle}/>
@@ -747,6 +762,7 @@ function SdfDebugLayer({points, grammar, pal}) {
 
 function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyle='linear', moduleFamily='rect', grammar=DEFAULT_GRAMMAR}) {
   const pal = PALETAS[paleta]
+  const isJc013Palmar = grammar?.sourceEntryId === 'jc_013' && forma === 'Espiral'
   const [prevForma, setPrevForma] = useState(null)
   const prevFormaRef = useRef(forma)
   useEffect(() => {
@@ -803,9 +819,9 @@ function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyl
       <BackgroundLayer pal={pal}/>
       {debugSdf && <SdfDebugLayer points={activePoints} grammar={grammar} pal={pal}/>}
       <g style={{animation:'breathe 14s ease-in-out infinite', transformOrigin:morphOrigin}}>
-        {prevForma && <g key={`ep-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={prevPoints} pal={pal} mouse={null}/></g>}
-        <g key={`ea-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={activePoints} pal={pal} mouse={mousePos}/></g>
-        {prevForma && <g key={`mp-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={prevForma} points={prevPoints} pal={pal} variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>}
+        {prevForma && !isJc013Palmar && <g key={`ep-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={prevPoints} pal={pal} mouse={null}/></g>}
+        {!isJc013Palmar && <g key={`ea-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={activePoints} pal={pal} mouse={mousePos}/></g>}
+        {prevForma && !isJc013Palmar && <g key={`mp-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={prevForma} points={prevPoints} pal={pal} variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>}
         <g key={`ma-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={forma} points={activePoints} pal={pal} variacion={variacion} densidad={densidad} mouse={mousePos} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>
       </g>
       <rect width={W} height={H} fill="url(#vig)"/>
@@ -1213,30 +1229,55 @@ function HomeView({ onEnter }) {
 export default function App() {
   const [view, setView] = useState('home')
   const [volumeGrammar, setVolumeGrammar] = useState(DEFAULT_GRAMMAR)
+  const [activeEntry, setActiveEntry] = useState(null)
+
+  const selectEntryForVolume = useCallback(entry => {
+    const translation = normalizeLabTranslation(translateCorpusEntry(entry))
+    setActiveEntry(entry)
+    setVolumeGrammar(translation.grammar)
+  }, [])
+
   if (view === 'home') return <HomeView onEnter={() => setView('lab')} />
   if (view === 'volume') return (
     <Suspense fallback={<div style={{height:'100vh',display:'grid',placeItems:'center',background:'#0b0806',color:'#ead6bc',fontFamily:"'Space Mono',monospace",letterSpacing:'0.14em',textTransform:'uppercase',fontSize:11}}>Cargando volumen</div>}>
-      <ThreeSdfLab onBack={() => setView('lab')} grammar={volumeGrammar} />
+      <ThreeSdfLab
+        onBack={() => setView('lab')}
+        grammar={volumeGrammar}
+        entries={entriesData}
+        activeEntry={activeEntry}
+        onSelectEntry={selectEntryForVolume}
+      />
     </Suspense>
   )
-  return <LabView onBack={() => setView('home')} onVolume={() => setView('volume')} onGrammarChange={setVolumeGrammar} />
+  return (
+    <LabView
+      onBack={() => setView('home')}
+      onVolume={() => setView('volume')}
+      onGrammarChange={setVolumeGrammar}
+      activeEntry={activeEntry}
+      onActiveEntryChange={setActiveEntry}
+    />
+  )
 }
 
-function LabView({ onBack, onVolume, onGrammarChange }) {
-  const [forma, setForma] = useState('Retícula')
-  const [densidad, setDensidad] = useState(5)
-  const [variacion, setVariacion] = useState(30)
-  const [paleta, setPaleta] = useState('tierra')
-  const [connectionStyle, setConnectionStyle] = useState('linear')
-  const [moduleFamily, setModuleFamily] = useState('rect')
-  const [grammar, setGrammar] = useState(DEFAULT_GRAMMAR)
+function LabView({ onBack, onVolume, onGrammarChange, activeEntry, onActiveEntryChange }) {
+  const initialTranslation = useMemo(
+    () => activeEntry ? normalizeLabTranslation(translateCorpusEntry(activeEntry)) : null,
+    [activeEntry],
+  )
+  const [forma, setForma] = useState(() => initialTranslation?.forma ?? 'Retícula')
+  const [densidad, setDensidad] = useState(() => initialTranslation?.densidad ?? 5)
+  const [variacion, setVariacion] = useState(() => initialTranslation?.variacion ?? 30)
+  const [paleta, setPaleta] = useState(() => initialTranslation?.paleta ?? 'tierra')
+  const [connectionStyle, setConnectionStyle] = useState(() => initialTranslation?.connectionStyle ?? 'linear')
+  const [moduleFamily, setModuleFamily] = useState(() => initialTranslation?.moduleFamily ?? 'rect')
+  const [grammar, setGrammar] = useState(() => initialTranslation?.grammar ?? DEFAULT_GRAMMAR)
 
   const pal = PALETAS[paleta]
   const svgRef = useRef(null)
 
   const [entries] = useState(() => entriesData)
   const [corpusOpen, setCorpusOpen] = useState(false)
-  const [activeEntry, setActiveEntry] = useState(null)
 
   const applyEntry = useCallback(entry => {
     const t = normalizeLabTranslation(translateCorpusEntry(entry))
@@ -1245,8 +1286,8 @@ function LabView({ onBack, onVolume, onGrammarChange }) {
     setConnectionStyle(t.connectionStyle); setModuleFamily(t.moduleFamily)
     setGrammar(t.grammar)
     onGrammarChange?.(t.grammar)
-    setActiveEntry(entry); setCorpusOpen(false)
-  }, [onGrammarChange])
+    onActiveEntryChange?.(entry); setCorpusOpen(false)
+  }, [onActiveEntryChange, onGrammarChange])
 
   const STORAGE_KEY = 'af2-presets'
   const [presets, setPresets] = useState(() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [] } catch { return [] } })

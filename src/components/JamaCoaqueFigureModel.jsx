@@ -3,8 +3,6 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
-const GLB_URL = '/assets/models/jama-coaque/figura%20antropomorfa/jc_001_figura_antropomorfa_base_01.glb'
-
 // ── Variación cromática: parchment neutro → terracota ámbar ──────────────────
 const BASE_COLOR = new THREE.Color(0.97, 0.90, 0.79)  // parchment cálido
 const HOT_COLOR  = new THREE.Color(0.88, 0.48, 0.16)  // terracota ámbar profundo
@@ -41,15 +39,23 @@ function makeBumpTexture(size = 256) {
   return tex
 }
 
+// ── Diagnóstico de perceptibilidad de sliders ────────────────────────────────
+// Cambia a true para verificar que cada slider produce cambio visual obvio.
+// Usa rangos exagerados — desactivar antes de producción.
+const SURFACE_DEBUG_VISIBILITY = false
+
+const DBG_BASE = new THREE.Color(1.00, 1.00, 1.00)   // blanco puro: slider al mínimo
+const DBG_HOT  = new THREE.Color(0.70, 0.08, 0.02)   // rojo terracota saturado: slider al máximo
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Controles conectados (via glbControls prop):
-//   rugosidad           → mat.roughness             0.10 (pulido) → 1.0 (mate)
-//   brillo superficial  → mat.envMapIntensity        1.2 → 6.7
-//                         mat.metalness              0   → 0.12
+//   rugosidad           → mat.roughness             0.10 (pulido cerámico) → 1.0 (arcilla mate)
+//   brillo superficial  → mat.envMapIntensity        1.0 → 2.6  (rango cerámico seguro, no plástico)
+//                         mat.metalness = 0 siempre  (cerámica no es metálica)
 //   variación cromática → mat.color  lerp parchment → terracota (0–1)
-//   intensidad textura  → mat.bumpScale              0   → 0.08  (grano cerámico real)
+//   intensidad textura  → mat.bumpScale              0   → 0.10  (grano cerámico / poro visible)
 // ─────────────────────────────────────────────────────────────────────────────
-export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
+export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbControls }) {
   const mountRef    = useRef(null)
   const stateRef    = useRef(null)
   const glbCtrlsRef = useRef(glbControls)
@@ -109,13 +115,14 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
     window.addEventListener('resize', resize)
 
     const bumpTexture = makeBumpTexture()
-    stateRef.current = { renderer, scene, camera, group, render, resize, meshMaterials: [], bumpTexture }
+    const state = { renderer, scene, camera, group, render, resize, meshMaterials: [], bumpTexture }
+    stateRef.current = state
 
     const loader = new GLTFLoader()
     loader.load(
-      GLB_URL,
+      modelUrl,
       gltf => {
-        if (!stateRef.current) return
+        if (stateRef.current !== state) return
         const model = gltf.scene
 
         // Fit model: largest dimension → 1.40 units
@@ -129,9 +136,8 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
         const gc = glbCtrlsRef.current ?? {}
         const initColor      = derivedColor(gc.colorVar)
         const initRoughness  = gc.roughness      ?? 0.92
-        const initMetalness  = (gc.sheen ?? 0)   * 0.12
-        const initEnvMapInt  = 1.2 + (gc.sheen ?? 0) * 5.5
-        const initBumpScale  = (gc.texIntensity ?? 0.5) * 0.08  // textura real: 0 liso → 0.08 grano cerámico
+        const initEnvMapInt  = 1.0 + (gc.sheen ?? 0) * 1.6   // 1.0 mate → 2.6 pulido cerámico (no plástico)
+        const initBumpScale  = (gc.texIntensity ?? 0.5) * 0.10  // 0 liso → 0.10 grano/poro visible
 
         // ── Material cloning: one MeshStandardMaterial per mesh ────────────────
         // Each mesh gets an independent cloned material so Surface sliders can
@@ -145,8 +151,10 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
           const mat = new THREE.MeshStandardMaterial({
             color:             initColor,
             map:               child.material?.map ?? null,  // preserve albedo texture
+            normalMap:         child.material?.normalMap ?? null,
+            normalScale:       child.material?.normalScale?.clone() ?? new THREE.Vector2(1, 1),
             roughness:         initRoughness,
-            metalness:         initMetalness,
+            metalness:         0,             // cerámica: sin metalness
             envMapIntensity:   initEnvMapInt,
             emissive:          new THREE.Color(0xb06428),
             emissiveIntensity: 0.05,   // sutil calidez constante, no controlada por slider
@@ -180,17 +188,23 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
         render()
       },
       undefined,
-      err => console.error('[JC GLB] load error:', err),
+      err => console.error(`[JC GLB] load error (${modelUrl}):`, err),
     )
 
     return () => {
       window.removeEventListener('resize', resize)
+      group.traverse(child => {
+        if (!child.isMesh) return
+        child.geometry?.dispose()
+        const materials = Array.isArray(child.material) ? child.material : [child.material]
+        materials.forEach(material => material?.dispose())
+      })
       bumpTexture.dispose()
       renderer.dispose()
       renderer.domElement.remove()
-      stateRef.current = null
+      if (stateRef.current === state) stateRef.current = null
     }
-  }, [])
+  }, [modelUrl])
 
   // ── Group transform: orbit drag + glbControls offsets and scale ──────────────
   useEffect(() => {
@@ -213,20 +227,47 @@ export default function JamaCoaqueFigureModel({ rotation, zoom, glbControls }) {
     if (!s?.meshMaterials.length) return
     const gc = glbControls ?? {}
 
-    const roughness  = gc.roughness    ?? 0.92
-    const metalness  = (gc.sheen ?? 0) * 0.12
-    const envMapInt  = 1.2 + (gc.sheen ?? 0) * 5.5
-    const color      = derivedColor(gc.colorVar)
-    const bumpScale  = (gc.texIntensity ?? 0.5) * 0.08  // 0 liso → 0.08 grano cerámico visible
+    let roughness, envMapInt, color, bumpScale
+
+    if (SURFACE_DEBUG_VISIBILITY) {
+      // ── Rangos exagerados para verificar perceptibilidad ──────────────────
+      roughness  = gc.roughness ?? 0.68
+      envMapInt  = 0.2 + (gc.sheen ?? 0) * 11.8   // 0.2 plano → 12.0 muy brillante
+      color      = DBG_BASE.clone().lerp(DBG_HOT, gc.colorVar ?? 0.5)   // blanco → rojo saturado
+      bumpScale  = (gc.texIntensity ?? 0.5) * 0.40  // bump si hay UVs
+    } else {
+      // ── Rangos calibrados para cerámica ───────────────────────────────────
+      roughness  = gc.roughness ?? 0.68
+      envMapInt  = 1.0 + (gc.sheen ?? 0) * 1.6
+      color      = derivedColor(gc.colorVar)
+      bumpScale  = (gc.texIntensity ?? 0.5) * 0.10
+    }
+
+    // texIntensity: emissive funciona sin UVs — garantiza que el slider llega al material.
+    // Si emissive cambia pero bump no → la malla no tiene UVs en canal uv0.
+    const texI = gc.texIntensity ?? 0.5
+    const emissiveInt = SURFACE_DEBUG_VISIBILITY ? texI * 1.2 : 0.05
 
     for (const mat of s.meshMaterials) {
       mat.roughness         = roughness
-      mat.metalness         = metalness
+      mat.metalness         = 0
       mat.envMapIntensity   = envMapInt
       mat.color.copy(color)
-      mat.emissiveIntensity = 0.05   // calidez constante, no controlada por slider
+      mat.emissive.set(SURFACE_DEBUG_VISIBILITY ? 0xff6600 : 0xb06428)
+      mat.emissiveIntensity = emissiveInt
       mat.bumpScale         = bumpScale
     }
+
+    if (import.meta.env.DEV) {
+      console.log('[JC surface]',
+        'roughness', roughness.toFixed(3),
+        '| envMapInt', envMapInt.toFixed(3),
+        '| colorVar', (gc.colorVar ?? 0.5).toFixed(3),
+        '| bumpScale', bumpScale.toFixed(4),
+        '| debug', SURFACE_DEBUG_VISIBILITY
+      )
+    }
+
     s.render()
   }, [glbControls])
 

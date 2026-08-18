@@ -9,6 +9,7 @@ import {
 import { corpusTo3DProfile } from './lib/corpus-to-3d-profile.js'
 import { morphologyToFamilyParams, FAMILY_INDEX, FORMAL_FAMILY_INDEX } from './lib/corpus-to-morphology.js'
 import { getPieceGeometry } from './lib/corpus-piece-geometry.js'
+import { getCorpus3DModel, getModeledCorpusEntries } from './lib/corpus-3d-models.js'
 
 const RENDER_PIXEL_RATIO = 0.85
 
@@ -1564,8 +1565,61 @@ function ViewTool({ label, onClick }) {
   )
 }
 
+function ModelRepositoryPicker({ entries, activeId, onSelect, onClose }) {
+  return (
+    <div
+      data-no-drag
+      role="dialog"
+      aria-modal="true"
+      aria-label="Modelos 3D del repositorio"
+      style={{position:'fixed', inset:0, zIndex:80, display:'grid', placeItems:'center', padding:24}}
+    >
+      <button
+        aria-label="Cerrar repositorio"
+        onClick={onClose}
+        style={{position:'absolute', inset:0, border:0, background:'rgba(45,36,29,0.34)', backdropFilter:'blur(8px)', cursor:'default'}}
+      />
+      <div style={{
+        position:'relative', width:'min(680px, 92vw)', maxHeight:'min(720px, 88vh)', overflow:'hidden',
+        background:'#f7f2ec', border:'1px solid var(--border-strong)', boxShadow:'0 24px 70px rgba(64,44,28,0.22)',
+        display:'flex', flexDirection:'column',
+      }}>
+        <header style={{padding:'18px 20px', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'space-between', gap:18}}>
+          <div>
+            <div style={{fontFamily:"'Syne',sans-serif", fontWeight:700, fontSize:16, color:'var(--text)'}}>Repositorio 3D</div>
+            <div style={{fontSize:8, letterSpacing:'0.16em', textTransform:'uppercase', color:'var(--text-dim)', marginTop:4}}>
+              {entries.length} modelados disponibles
+            </div>
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" style={{width:30, height:30, border:'1px solid var(--border)', background:'transparent', color:'var(--text-mid)', cursor:'pointer', fontSize:16}}>×</button>
+        </header>
+        <div style={{padding:20, overflowY:'auto', display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(210px, 1fr))', gap:10}}>
+          {entries.map(entry => {
+            const active = entry.id === activeId
+            return (
+              <button key={entry.id} onClick={() => onSelect(entry)} style={{
+                display:'grid', gridTemplateColumns:'92px minmax(0, 1fr)', minHeight:92, padding:0, overflow:'hidden',
+                border:`1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                background:active ? 'rgba(200,120,64,0.08)' : 'rgba(255,255,255,0.62)',
+                color:'var(--text)', cursor:'pointer', textAlign:'left',
+              }}>
+                <img src={`/${entry.image_path}`} alt={entry.tipologia} style={{width:92, height:'100%', objectFit:'cover', display:'block'}}/>
+                <span style={{padding:'12px 10px', minWidth:0, display:'flex', flexDirection:'column', gap:6, justifyContent:'center'}}>
+                  <span style={{fontSize:8, letterSpacing:'0.16em', textTransform:'uppercase', color:active ? 'var(--accent)' : 'var(--text-dim)'}}>{entry.id}</span>
+                  <span style={{fontSize:9, lineHeight:1.5, color:'var(--text-mid)'}}>{entry.tipologia}</span>
+                  <span style={{fontSize:7, letterSpacing:'0.12em', textTransform:'uppercase', color:'var(--accent)'}}>Ver en volumen 3D</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function ThreeSdfLab({ onBack, grammar }) {
+export default function ThreeSdfLab({ onBack, grammar, entries = [], activeEntry, onSelectEntry }) {
   const mountRef    = useRef(null)
   const materialRef = useRef(null)
   const rendererRef = useRef(null)
@@ -1598,16 +1652,23 @@ export default function ThreeSdfLab({ onBack, grammar }) {
   const [zoomLevel, setZoomLevel]   = useState(50)
   const [activePreset, setActive]   = useState(null)
   const [glbFiguraActive, setGlbFiguraActive] = useState(false)
-  // Tracks whether figura GLB has ever been activated — once true, stays true.
-  // Keeps JamaCoaqueFigureModel permanently mounted (no GLB re-load on re-activation).
+  // Keeps the selected GLB mounted while switching temporarily to another preset.
+  // Changing the corpus model intentionally remounts the renderer with the new URL.
   const [glbEverActivated, setGlbEverActivated] = useState(false)
   const [glbControls, setGlbControls] = useState(GLB_CONTROLS_DEFAULT)
+  const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [activeFamilyType, setActiveFamilyType] = useState(0)
   const [savedPresets, setSaved]    = useState(() => {
     try { return JSON.parse(localStorage.getItem('af-sdf-presets') || '[]') } catch { return [] }
   })
   const [activeMaterial, setActiveMaterial] = useState('terrosa')
   const [matParams, setMatParams] = useState(() => ({ ...MATERIAL_PRESETS[0] }))
+  const modeledEntries = useMemo(() => getModeledCorpusEntries(entries), [entries])
+  const sourceEntry = useMemo(
+    () => entries.find(entry => entry.id === grammar?.sourceEntryId) ?? activeEntry ?? null,
+    [activeEntry, entries, grammar?.sourceEntryId],
+  )
+  const activeModel = useMemo(() => getCorpus3DModel(sourceEntry?.id), [sourceEntry?.id])
 
   const uniforms = useMemo(() => ({
     uResolution:   { value: new THREE.Vector2(1, 1) },
@@ -1840,17 +1901,31 @@ export default function ThreeSdfLab({ onBack, grammar }) {
   }, [])
 
   const applyJCPreset = useCallback(preset => {
+    const hasSelectedModel = Boolean(activeModel)
+    const activatesGlb = preset.id === 'figura' && hasSelectedModel
     setParams({ ...initialParams, ...preset.params })
     setActive(preset.id)
-    setGlbFiguraActive(preset.id === 'figura')
+    setGlbFiguraActive(activatesGlb)
     if (preset.id === 'figura') {
-      setGlbEverActivated(true)  // latch: never goes back to false
+      if (hasSelectedModel) setGlbEverActivated(true)
+      else setModelPickerOpen(true)
       setGlbControls(GLB_CONTROLS_DEFAULT)
     }
     setActiveFamilyType(preset.familyType)
     setActiveMaterial(preset.materialId)
     setMatParams({ ...preset.mat })
-  }, [])
+  }, [activeModel])
+
+  useEffect(() => {
+    if (!activeModel) return
+    const figurePreset = JC_PRESETS.find(preset => preset.id === activeModel.presetId)
+    if (figurePreset) applyJCPreset(figurePreset)
+  }, [activeModel, applyJCPreset])
+
+  const selectModeledEntry = useCallback(entry => {
+    onSelectEntry?.(entry)
+    setModelPickerOpen(false)
+  }, [onSelectEntry])
 
   const applyPreset = useCallback(preset => {
     setParams({ ...initialParams, ...preset.params }); setActive(preset.id)
@@ -1954,9 +2029,11 @@ export default function ThreeSdfLab({ onBack, grammar }) {
     setZoomLevel(50)
   }, [])
 
-  const activeLabel = activePreset
-    ? (JC_PRESETS.find(p => p.id === activePreset) ?? savedPresets.find(p => p.id === activePreset))?.name
-    : null
+  const activeLabel = glbFiguraActive && sourceEntry
+    ? `${sourceEntry.id} · ${sourceEntry.tipologia}`
+    : activePreset
+      ? (JC_PRESETS.find(p => p.id === activePreset) ?? savedPresets.find(p => p.id === activePreset))?.name
+      : null
 
   return (
     <div style={{
@@ -1987,13 +2064,19 @@ export default function ThreeSdfLab({ onBack, grammar }) {
         {/* GLB model overlay — mounted once on first figura activation, never unmounted.
             Visibility CSS shows/hides it without destroying the renderer or reloading the GLB.
             The SDF canvas renders behind it at all times; the GLB's opaque background covers it. */}
-        {glbEverActivated && (
+        {glbEverActivated && activeModel && (
           <div style={{
             position: 'absolute', inset: 0,
             visibility: glbFiguraActive ? 'visible' : 'hidden',
             pointerEvents: glbFiguraActive ? 'auto' : 'none',
           }}>
-            <JamaCoaqueFigureModel rotation={rotation} zoom={zoomLevel} glbControls={glbControls} />
+            <JamaCoaqueFigureModel
+              key={activeModel.id}
+              modelUrl={activeModel.url}
+              rotation={rotation}
+              zoom={zoomLevel}
+              glbControls={glbControls}
+            />
           </div>
         )}
         <div style={{
@@ -2136,7 +2219,23 @@ export default function ThreeSdfLab({ onBack, grammar }) {
             // ── Panel GLB — Figura antropomorfa ──────────────────────────────
             <>
               <section style={panelCardStyle}>
-                <SectionHeader num="01" title="Forma global" eyebrow="escala"/>
+                <SectionHeader num="01" title="Pieza del repositorio" eyebrow="modelo 3D"/>
+                <div style={{display:'grid', gridTemplateColumns:'72px minmax(0, 1fr)', gap:12, alignItems:'center', marginBottom:12}}>
+                  <img
+                    src={`/${sourceEntry.image_path}`}
+                    alt={sourceEntry.tipologia}
+                    style={{width:72, height:72, objectFit:'cover', display:'block', border:'1px solid var(--border)'}}
+                  />
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:8, letterSpacing:'0.16em', textTransform:'uppercase', color:'var(--accent)', marginBottom:5}}>{sourceEntry.id}</div>
+                    <div style={{fontSize:8, lineHeight:1.55, color:'var(--text-mid)'}}>{sourceEntry.tipologia}</div>
+                  </div>
+                </div>
+                <ActionBtn onClick={() => setModelPickerOpen(true)}>escoger otra pieza</ActionBtn>
+              </section>
+
+              <section style={panelCardStyle}>
+                <SectionHeader num="02" title="Forma global" eyebrow="escala"/>
                 <div style={{display:'flex', flexDirection:'column', gap:14}}>
                   <SliderRow label="escala general" value={glbControls.scale}  min={0.4} max={2.0} onChange={patchGlb('scale')}/>
                   <SliderRow label="ancho X"        value={glbControls.scaleX} min={0.4} max={2.0} onChange={patchGlb('scaleX')}/>
@@ -2146,7 +2245,7 @@ export default function ThreeSdfLab({ onBack, grammar }) {
               </section>
 
               <section style={panelCardStyle}>
-                <SectionHeader num="02" title="Orientación" eyebrow="gesto"/>
+                <SectionHeader num="03" title="Orientación" eyebrow="gesto"/>
                 <div style={{display:'flex', flexDirection:'column', gap:14}}>
                   <SliderRow label="rotación Y"   value={glbControls.rotY}  min={-3.14} max={3.14}
                     onChange={patchGlb('rotY')} format={v => `${v.toFixed(2)} rad`}/>
@@ -2157,7 +2256,7 @@ export default function ThreeSdfLab({ onBack, grammar }) {
               </section>
 
               <section style={panelCardStyle}>
-                <SectionHeader num="03" title="Superficie" eyebrow="material GLB"/>
+                <SectionHeader num="04" title="Superficie" eyebrow="material GLB"/>
                 <div style={{display:'flex', flexDirection:'column', gap:14}}>
                   <SliderRow label="rugosidad"          value={glbControls.roughness}    min={0.1} max={1.0} onChange={patchGlb('roughness')}/>
                   <SliderRow label="brillo superficial" value={glbControls.sheen}        min={0}   max={1.0} onChange={patchGlb('sheen')}/>
@@ -2167,7 +2266,7 @@ export default function ThreeSdfLab({ onBack, grammar }) {
               </section>
 
               <section style={panelCardStyle}>
-                <SectionHeader num="04" title="Arquetipos" eyebrow="jama-coaque"/>
+                <SectionHeader num="05" title="Arquetipos" eyebrow="jama-coaque"/>
                 <div style={{display:'flex', flexDirection:'column', gap:5}}>
                   <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:5}}>
                     {JC_PRESETS.map(p => {
@@ -2192,7 +2291,7 @@ export default function ThreeSdfLab({ onBack, grammar }) {
               </section>
 
               <section style={panelCardStyle}>
-                <SectionHeader num="05" title="Vista" eyebrow="escena"/>
+                <SectionHeader num="06" title="Vista" eyebrow="escena"/>
                 <div style={{display:'flex', flexDirection:'column', gap:10}}>
                   <SliderRow label="zoom" value={zoomLevel} min={35} max={160} step={1}
                     onChange={v => setZoomLevel(v)} format={v => `${v}%`}/>
@@ -2201,7 +2300,7 @@ export default function ThreeSdfLab({ onBack, grammar }) {
               </section>
 
               <section style={panelCardStyle}>
-                <SectionHeader num="06" title="Exportación" eyebrow="salida"/>
+                <SectionHeader num="07" title="Exportación" eyebrow="salida"/>
                 <div style={{display:'flex', flexDirection:'column', gap:8}}>
                   <ActionBtn primary onClick={handleExport}>exportar imagen</ActionBtn>
                 </div>
@@ -2352,9 +2451,15 @@ export default function ThreeSdfLab({ onBack, grammar }) {
           )}
 
         </div>
-
-
       </aside>
+      {modelPickerOpen && (
+        <ModelRepositoryPicker
+          entries={modeledEntries}
+          activeId={sourceEntry?.id}
+          onSelect={selectModeledEntry}
+          onClose={() => setModelPickerOpen(false)}
+        />
+      )}
     </div>
   )
 }
