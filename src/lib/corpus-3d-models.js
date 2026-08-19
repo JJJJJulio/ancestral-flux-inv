@@ -7,7 +7,7 @@ export const CORPUS_3D_MODELS = {
   },
   jc_003: {
     presetId: 'figura',
-    url: `${FIGURE_MODEL_BASE}/jc_002_figura_antropomorfa_base_02.glb`,
+    url: `${FIGURE_MODEL_BASE}/jc_003_figura_antropomorfa_base_03.glb`,
   },
 }
 
