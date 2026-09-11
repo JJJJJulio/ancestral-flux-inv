@@ -1,38 +1,482 @@
 {
-  "version": "1.0",
-  "fields": {
-    "id":                { "type": "string",   "required": true,  "note": "Slug estable. Formato: jc_001, jc_002, ..." },
-    "image_path":        { "type": "string",   "required": true  },
-    "thumbnail_path":    { "type": "string",   "required": false },
-    "cultura":           { "type": "string",   "required": true  },
-    "periodo":           { "type": "string",   "required": false },
-    "tipologia":         { "type": "enum",     "required": true,  "values": ["figurina", "vasija", "máscara", "sello", "placa", "otro"] },
-    "material":          { "type": "string",   "required": false },
-    "tecnica":           { "type": "enum",     "required": false, "values": ["modelado", "inciso", "pintado", "mixto"] },
-    "procedencia":       { "type": "string",   "required": false },
-    "coleccion":         { "type": "string",   "required": false },
-    "referencia":        { "type": "string",   "required": false },
-    "titulo":            { "type": "string",   "required": false },
-    "dimensiones":       { "type": "string",   "required": false },
-    "numero_objeto":     { "type": "string",   "required": false },
-    "derechos":          { "type": "string",   "required": false },
-    "verificacion":      { "type": "enum",     "required": false, "values": ["verificada", "parcial", "pendiente"] },
-    "composicion":       { "type": "enum",     "required": true,  "values": ["centrada", "distribuida", "axial", "libre"] },
-    "simetria":          { "type": "enum",     "required": true,  "values": ["bilateral", "radial", "ninguna"] },
-    "formas_dominantes": { "type": "string[]", "required": true,  "values": ["geométrico", "orgánico", "lineal", "curvilíneo", "mixto"] },
-    "motivos":           { "type": "string[]", "required": true,  "note": "Vocabulario abierto: espiral, retícula, rostro, ave, serpiente, etc." },
-    "densidad_visual":   { "type": "enum",     "required": true,  "values": ["baja", "media", "alta"] },
-    "peso_visual":       { "type": "enum",     "required": false, "values": ["central", "periférico", "uniforme"] },
-    "tono_dominante":    { "type": "enum",     "required": false, "values": ["tierra", "negro", "blanco", "rojo", "verde"] },
-    "descripcion":       { "type": "string",   "required": true,  "note": "Texto libre. Describe composición, ritmo, jerarquía visual." },
-    "logica_formal":     { "type": "string",   "required": true,  "note": "Lógica compositiva de la pieza. Vocabulario libre: axial, modular, orgánico, bipartito, lateral, radial, etc." },
-    "modo_lab_sugerido": { "type": "enum",     "required": true,  "values": ["Retícula", "Radial", "Orgánico", "Espiral"], "note": "Modo del laboratorio que mejor aproxima la pieza." },
-    "paleta_sugerida":   { "type": "enum",     "required": true,  "values": ["tierra", "obsidiana", "coral", "jade"] },
-    "densidad_sugerida": { "type": "integer",  "required": true,  "min": 2, "max": 12 },
-    "variacion_sugerida":{ "type": "integer",  "required": true,  "min": 0, "max": 100 },
-    "preset_ids":        { "type": "string[]", "required": false, "note": "IDs de corpus/presets.json" },
-    "notas_traduccion":  { "type": "string",   "required": false, "note": "Por qué este mapeo. Qué se pierde o simplifica." },
-    "tags":              { "type": "string[]", "required": true,  "note": "Palabras clave para filtro y retrieval." },
-    "texto_retrieval":   { "type": "string",   "required": false, "note": "Generado. Concatenación de descripcion + motivos + tags + notas_traduccion." }
-  }
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Pieza Ancestral Flux v2",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cultura": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "periodo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tipologia": {
+      "type": "string"
+    },
+    "material": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tecnica": {
+      "type": "string"
+    },
+    "procedencia": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "coleccion": {
+      "type": "string"
+    },
+    "composicion": {
+      "type": "string"
+    },
+    "simetria": {
+      "type": "string"
+    },
+    "formas_dominantes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "motivos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "densidad_visual": {
+      "type": "string"
+    },
+    "peso_visual": {
+      "type": "string"
+    },
+    "tono_dominante": {
+      "type": "string"
+    },
+    "descripcion": {
+      "type": "string"
+    },
+    "logica_formal": {
+      "type": "string"
+    },
+    "modo_lab_sugerido": {
+      "type": "string"
+    },
+    "paleta_sugerida": {
+      "type": "string"
+    },
+    "densidad_sugerida": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "variacion_sugerida": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "preset_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notas_traduccion": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "texto_retrieval": {
+      "type": "string"
+    },
+    "dimensiones": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "numero_objeto": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "version_datos": {
+      "const": 2,
+      "type": "number"
+    },
+    "nombre": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "imagen_fuente": {
+      "type": "object",
+      "properties": {
+        "ruta": {
+          "type": "string"
+        },
+        "miniatura": {
+          "type": "string"
+        },
+        "condicion": {
+          "enum": [
+            null,
+            "fotografia_objeto",
+            "reconstruccion",
+            "reinterpretacion"
+          ]
+        },
+        "credito": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "derechos": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ruta",
+        "miniatura",
+        "condicion",
+        "credito",
+        "derechos"
+      ],
+      "additionalProperties": false
+    },
+    "fuente_verificable": {
+      "type": "object",
+      "properties": {
+        "referencia": {
+          "type": "string"
+        },
+        "fecha_consulta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "referencia",
+        "fecha_consulta"
+      ],
+      "additionalProperties": false
+    },
+    "estado_verificacion": {
+      "enum": [
+        "pendiente",
+        "parcial",
+        "verificada",
+        "en_conflicto"
+      ]
+    },
+    "modelo_3d": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "presetId": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "condicion": {
+          "enum": [
+            null,
+            "digitalizacion",
+            "reconstruccion",
+            "reinterpretacion"
+          ]
+        },
+        "autor": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "nota_atribucion": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "correspondencia": {
+          "enum": [
+            "pendiente",
+            "verificada",
+            "rechazada"
+          ]
+        },
+        "vinculado": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "presetId",
+        "url",
+        "condicion",
+        "autor",
+        "nota_atribucion",
+        "correspondencia",
+        "vinculado"
+      ],
+      "additionalProperties": false
+    },
+    "modelos_descartados": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "motivo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "motivo"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "contradicciones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ambito": {
+            "type": "string"
+          },
+          "campo": {
+            "type": "string"
+          },
+          "valor_alternativo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fuente": {
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "pendiente",
+              "resuelta"
+            ]
+          },
+          "descripcion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ambito",
+          "campo",
+          "valor_alternativo",
+          "fuente",
+          "estado",
+          "descripcion"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "datos_tecnicos": {
+      "type": "object",
+      "properties": {
+        "imagen": {
+          "type": "object",
+          "properties": {
+            "disponible": {
+              "type": "boolean"
+            },
+            "bytes": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "miniatura_disponible": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "disponible",
+            "bytes",
+            "sha256",
+            "miniatura_disponible"
+          ],
+          "additionalProperties": false
+        },
+        "modelo_3d": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "disponible": {
+              "type": "boolean"
+            },
+            "bytes": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "sha256": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "carga_tecnica": {
+              "enum": [
+                "pendiente",
+                "verificada",
+                "fallida"
+              ]
+            },
+            "visualizacion_interfaz": {
+              "enum": [
+                "pendiente",
+                "verificada",
+                "fallida"
+              ]
+            },
+            "evidencia": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "disponible",
+            "bytes",
+            "sha256",
+            "carga_tecnica",
+            "visualizacion_interfaz",
+            "evidencia"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "imagen",
+        "modelo_3d"
+      ],
+      "additionalProperties": false
+    },
+    "estado_documental": {
+      "enum": [
+        "COMPLETA",
+        "INCOMPLETA",
+        "BLOQUEADA"
+      ]
+    },
+    "estado_integracion": {
+      "enum": [
+        "COMPLETA",
+        "PENDIENTE",
+        "BLOQUEADA"
+      ]
+    },
+    "motivos_completitud": {
+      "type": "object",
+      "properties": {
+        "documental": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "integracion": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "documental",
+        "integracion"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "cultura",
+    "periodo",
+    "tipologia",
+    "material",
+    "tecnica",
+    "procedencia",
+    "coleccion",
+    "composicion",
+    "simetria",
+    "formas_dominantes",
+    "motivos",
+    "densidad_visual",
+    "peso_visual",
+    "tono_dominante",
+    "descripcion",
+    "logica_formal",
+    "modo_lab_sugerido",
+    "paleta_sugerida",
+    "densidad_sugerida",
+    "variacion_sugerida",
+    "preset_ids",
+    "notas_traduccion",
+    "tags",
+    "texto_retrieval",
+    "dimensiones",
+    "numero_objeto",
+    "version_datos",
+    "nombre",
+    "imagen_fuente",
+    "fuente_verificable",
+    "estado_verificacion",
+    "modelo_3d",
+    "modelos_descartados",
+    "contradicciones",
+    "datos_tecnicos",
+    "estado_documental",
+    "estado_integracion",
+    "motivos_completitud"
+  ],
+  "additionalProperties": false
 }

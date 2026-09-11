@@ -1,22 +1,12 @@
 {
-  "id": "jc_XXX",
-  "image_path": "corpus/images/jc_XXX.jpg",
-  "thumbnail_path": "corpus/images/thumbs/jc_XXX.jpg",
-
-  "cultura": "Jama-Coaque",
-  "periodo": "",
+  "id": "pieza_XXX",
+  "cultura": null,
+  "periodo": null,
   "tipologia": "",
-  "material": "",
+  "material": null,
   "tecnica": "",
-  "procedencia": "",
+  "procedencia": null,
   "coleccion": "",
-  "referencia": "",
-  "titulo": "",
-  "dimensiones": "",
-  "numero_objeto": "",
-  "derechos": "",
-  "verificacion": "pendiente",
-
   "composicion": "",
   "simetria": "",
   "formas_dominantes": [],
@@ -25,7 +15,6 @@
   "peso_visual": "",
   "tono_dominante": "",
   "descripcion": "",
-
   "logica_formal": "",
   "modo_lab_sugerido": "",
   "paleta_sugerida": "",
@@ -33,7 +22,54 @@
   "variacion_sugerida": null,
   "preset_ids": [],
   "notas_traduccion": "",
-
   "tags": [],
-  "texto_retrieval": ""
+  "texto_retrieval": "",
+  "dimensiones": null,
+  "numero_objeto": null,
+  "version_datos": 2,
+  "nombre": null,
+  "imagen_fuente": {
+    "ruta": "",
+    "miniatura": "",
+    "condicion": null,
+    "credito": null,
+    "derechos": null
+  },
+  "fuente_verificable": {
+    "referencia": "",
+    "fecha_consulta": null
+  },
+  "estado_verificacion": "pendiente",
+  "modelo_3d": null,
+  "modelos_descartados": [],
+  "contradicciones": [],
+  "datos_tecnicos": {
+    "imagen": {
+      "disponible": false,
+      "bytes": null,
+      "sha256": "",
+      "miniatura_disponible": false
+    },
+    "modelo_3d": null
+  },
+  "estado_documental": "INCOMPLETA",
+  "estado_integracion": "PENDIENTE",
+  "motivos_completitud": {
+    "documental": [
+      "Falta nombre",
+      "Falta cultura",
+      "Falta procedencia",
+      "Falta periodo",
+      "Falta material",
+      "Falta imagen fuente disponible",
+      "Condición de imagen pendiente",
+      "Crédito de imagen pendiente",
+      "Fuente verificable pendiente",
+      "Fecha de consulta pendiente",
+      "Verificación documental pendiente"
+    ],
+    "integracion": [
+      "Sin GLB correspondiente"
+    ]
+  }
 }

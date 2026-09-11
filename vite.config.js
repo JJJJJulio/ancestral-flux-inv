@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 // ─── Corpus context builder (Node-side) ──────────────────────────────────────
@@ -124,6 +124,22 @@ export default defineConfig(({ mode }) => {
     react(),
     {
       name: 'corpus-images',
+      generateBundle() {
+        // Preserve the image URLs used by the corpus in the production output.
+        const emitImages = (directory, outputPath) => {
+          for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            if (entry.name.startsWith('.')) continue
+            const sourcePath = resolve(directory, entry.name)
+            const fileName = `${outputPath}/${entry.name}`
+            if (entry.isDirectory()) {
+              emitImages(sourcePath, fileName)
+            } else if (entry.isFile()) {
+              this.emitFile({ type: 'asset', fileName, source: readFileSync(sourcePath) })
+            }
+          }
+        }
+        emitImages(resolve('corpus/images'), 'corpus/images')
+      },
       configureServer(server) {
         server.middlewares.use('/corpus/images', (req, res, next) => {
           const file = resolve('corpus/images', req.url.replace(/^\//, ''))

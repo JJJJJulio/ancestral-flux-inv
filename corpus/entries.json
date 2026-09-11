@@ -1,8 +1,6 @@
 [
   {
     "id": "jc_001",
-    "image_path": "corpus/images/jc_001.png",
-    "thumbnail_path": "corpus/images/thumbs/jc_001.png",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina sedente antropomorfa",
@@ -10,7 +8,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "axial frontal con jerarquía vertical marcada; núcleo corporal compacto y remate superior altamente ornamentado",
     "simetria": "alta con desviaciones locales",
     "formas_dominantes": [
@@ -48,12 +45,70 @@
       "ornamentacion_modular",
       "ceremonial"
     ],
-    "texto_retrieval": "Figurina sedente antropomorfa Jama-Coaque de lectura frontal y lógica axial marcada. La jerarquía visual es vertical: el cuerpo opera como soporte volumétrico neutro mientras la cabeza y el cuello acumulan la densidad ornamental a través de un tocado escalonado y modular, collar y brazos flexionados. La composición concentra la complejidad en el remate superior, diferenciando zonas por densidad. La pieza articula frontalidad ceremonial, simetría con desviaciones locales y ornamentación modular controlada alrededor del eje central. Para traducción generativa: sistema axial con núcleo estable y periferia ornamental superior; la variación debe afectar el tocado y los bordes ornamentales sin alterar el cuerpo central. Cerámica, figurina sedente, jerarquía vertical, ornamentación modular, tocado complejo, ceremonial."
+    "texto_retrieval": "Figurina sedente antropomorfa Jama-Coaque de lectura frontal y lógica axial marcada. La jerarquía visual es vertical: el cuerpo opera como soporte volumétrico neutro mientras la cabeza y el cuello acumulan la densidad ornamental a través de un tocado escalonado y modular, collar y brazos flexionados. La composición concentra la complejidad en el remate superior, diferenciando zonas por densidad. La pieza articula frontalidad ceremonial, simetría con desviaciones locales y ornamentación modular controlada alrededor del eje central. Para traducción generativa: sistema axial con núcleo estable y periferia ornamental superior; la variación debe afectar el tocado y los bordes ornamentales sin alterar el cuerpo central. Cerámica, figurina sedente, jerarquía vertical, ornamentación modular, tocado complejo, ceremonial.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_001.png",
+      "miniatura": "corpus/images/jc_001.png",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": {
+      "presetId": "figura",
+      "url": "/assets/models/jama-coaque/figura%20antropomorfa/jc_001_figura_antropomorfa_base_01.glb",
+      "condicion": null,
+      "autor": null,
+      "nota_atribucion": null,
+      "correspondencia": "verificada",
+      "vinculado": true
+    },
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 449197,
+        "sha256": "dfa93aa5a6a6323a443285b6cfdb9121651a54218291ae27056bc0c97701764f",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": {
+        "disponible": true,
+        "bytes": 21120944,
+        "sha256": "5ce119a5ff4bfd7cb0f154fc1936368d5a1466bf4ccb9a6ca5ad6fd44704b731",
+        "carga_tecnica": "verificada",
+        "visualizacion_interfaz": "verificada",
+        "evidencia": "HTTP y GLTFLoader verificados en desarrollo/producción en el bloque de migración. Visualización y controles comprobados en la interfaz en los bloques 2 y 3 (2026-09-10); el bloqueo anterior del navegador quedó resuelto. Esta prueba acredita funcionamiento, no correspondencia patrimonial."
+      }
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Condición del modelo pendiente"
+      ]
+    }
   },
   {
     "id": "jc_002",
-    "image_path": "corpus/images/jc_002.png",
-    "thumbnail_path": "corpus/images/thumbs/jc_002.png",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "vasija escultorica de doble cuerpo con efigie antropomorfa",
@@ -61,7 +116,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "bipartita y asimétrica compensada; dos volúmenes verticales conectados horizontalmente con énfasis en una efigie lateralizada",
     "simetria": "baja",
     "formas_dominantes": [
@@ -101,12 +155,70 @@
       "relieve",
       "antropomorfo"
     ],
-    "texto_retrieval": "Vasija escultórica Jama-Coaque de doble cuerpo con efigie antropomorfa integrada. La composición es bipartita y asimétrica compensada: dos volúmenes cilíndricos verticales conectados por puentes horizontales, sin eje de simetría convencional. La identidad formal reside en la efigie, que concentra ojos en relieve, boca tubular y placas laterales dentadas. La lógica es modular y aditiva: combina estructura contenedora, ensamblaje de partes y foco expresivo localizado. La tensión entre cuerpo principal y auxiliar organiza la lectura espacial. Para traducción generativa: doble masa conectada con desequilibrio controlado; evitar radialidad; trabajar acentos en relieve y remates periféricos dentados. Cerámica, vasija doble cuerpo, efigie, asimetría, modular, conectores horizontales, relieve."
+    "texto_retrieval": "Vasija escultórica Jama-Coaque de doble cuerpo con efigie antropomorfa integrada. La composición es bipartita y asimétrica compensada: dos volúmenes cilíndricos verticales conectados por puentes horizontales, sin eje de simetría convencional. La identidad formal reside en la efigie, que concentra ojos en relieve, boca tubular y placas laterales dentadas. La lógica es modular y aditiva: combina estructura contenedora, ensamblaje de partes y foco expresivo localizado. La tensión entre cuerpo principal y auxiliar organiza la lectura espacial. Para traducción generativa: doble masa conectada con desequilibrio controlado; evitar radialidad; trabajar acentos en relieve y remates periféricos dentados. Cerámica, vasija doble cuerpo, efigie, asimetría, modular, conectores horizontales, relieve.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_002.png",
+      "miniatura": "corpus/images/jc_002.png",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [
+      {
+        "url": "/assets/models/jama-coaque/figura%20antropomorfa/jc_002_figura_antropomorfa_base_02.glb",
+        "motivo": "El archivo denominado JC-002 representa una figura de pie con brazos levantados; la ficha muestra una vasija de doble cuerpo. Archivo descartado como asociación."
+      }
+    ],
+    "contradicciones": [
+      {
+        "ambito": "integracion",
+        "campo": "modelo_3d",
+        "valor_alternativo": null,
+        "fuente": "Inspección local de la geometría en cuatro vistas",
+        "estado": "pendiente",
+        "descripcion": "El archivo denominado JC-002 representa una figura de pie con brazos levantados; la ficha muestra una vasija de doble cuerpo. Archivo descartado como asociación."
+      }
+    ],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 651603,
+        "sha256": "8348f2850a3178e97a4666faccf5f3a5ff9ed9a72e1e98a05939c3be6332cd9f",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "BLOQUEADA",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "El archivo denominado JC-002 representa una figura de pie con brazos levantados; la ficha muestra una vasija de doble cuerpo. Archivo descartado como asociación.",
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_003",
-    "image_path": "corpus/images/jc_003.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_003.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina antropomorfa frontal",
@@ -114,7 +226,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial y frontal, de simetría alta. La jerarquía visual recae en la masa cefálica y el sistema tocado-orejeras-pectoral. El rostro funciona como núcleo central estable entre dos laterales equivalentes, mientras el torso queda subordinado a la zona superior.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -154,12 +265,88 @@
       "jerarquia_cefalica",
       "ornamentacion_modular"
     ],
-    "texto_retrieval": "Figurina antropomorfa frontal Jama-Coaque con jerarquía cefálica marcada y ornamentación concentrada en la zona superior. El sistema visual se organiza axialmente con simetría alta: tocado hemisférico de borde ancho con protuberancias circulares repetidas, orejeras discoidales prominentes y pectoral inciso forman un estrato ornamental denso que domina sobre el torso compacto y el rostro de modelado contenido. La repetición modular del casquete y el contraste entre superficie lisa del cuerpo y zonas densas de atavío son los principios visuales principales. Para traducción generativa: sistema de jerarquía superior con expansión semicircular, repetición circular en el tocado y diferenciación por zonas de densidad. Figurina frontal, jerarquía cefálica, tocado hemisférico, orejeras, pectoral, simetría axial, ornamentación modular."
+    "texto_retrieval": "Figurina antropomorfa frontal Jama-Coaque con jerarquía cefálica marcada y ornamentación concentrada en la zona superior. El sistema visual se organiza axialmente con simetría alta: tocado hemisférico de borde ancho con protuberancias circulares repetidas, orejeras discoidales prominentes y pectoral inciso forman un estrato ornamental denso que domina sobre el torso compacto y el rostro de modelado contenido. La repetición modular del casquete y el contraste entre superficie lisa del cuerpo y zonas densas de atavío son los principios visuales principales. Para traducción generativa: sistema de jerarquía superior con expansión semicircular, repetición circular en el tocado y diferenciación por zonas de densidad. Figurina frontal, jerarquía cefálica, tocado hemisférico, orejeras, pectoral, simetría axial, ornamentación modular.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_003.jpg",
+      "miniatura": "corpus/images/jc_003.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": {
+      "presetId": "figura",
+      "url": "/assets/models/jama-coaque/figura%20antropomorfa/jc_003_figura_antropomorfa_base_03.glb",
+      "condicion": null,
+      "autor": null,
+      "nota_atribucion": null,
+      "correspondencia": "rechazada",
+      "vinculado": false
+    },
+    "modelos_descartados": [
+      {
+        "url": "/assets/models/jama-coaque/figura%20antropomorfa/jc_003_figura_antropomorfa_base_03.glb",
+        "motivo": "El GLB muestra un asiento en U, mientras la imagen y descripción de JC-003 muestran una figura antropomorfa con tocado. Asociación retirada tras inspección visual del bloque 2. Posible relación con JC-021 pendiente de confirmar; no se reasigna por similitud."
+      }
+    ],
+    "contradicciones": [
+      {
+        "ambito": "integracion",
+        "campo": "modelo_3d",
+        "valor_alternativo": null,
+        "fuente": "Inspección visual en interfaz, bloque 2, 2026-09-10",
+        "estado": "pendiente",
+        "descripcion": "El GLB muestra un asiento en U, mientras la imagen y descripción de JC-003 muestran una figura antropomorfa con tocado. Asociación retirada tras inspección visual del bloque 2. Posible relación con JC-021 pendiente de confirmar; no se reasigna por similitud."
+      }
+    ],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 197518,
+        "sha256": "a9c35950568ae2c6850bde31a6341878429c31bfffbf65d3a18cad1090e3324c",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": {
+        "disponible": true,
+        "bytes": 24841544,
+        "sha256": "d04355de508450072f80b0e6e6d5ee7330bc68712cf59a0dfb92ed0a231ad9c3",
+        "carga_tecnica": "verificada",
+        "visualizacion_interfaz": "verificada",
+        "evidencia": "HTTP y GLTFLoader verificados en desarrollo/producción en el bloque de migración. Visualización y controles comprobados en la interfaz en los bloques 2 y 3 (2026-09-10); el bloqueo anterior del navegador quedó resuelto. Esta prueba acredita funcionamiento, no correspondencia patrimonial."
+      }
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "BLOQUEADA",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Falta material",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "El GLB muestra un asiento en U, mientras la imagen y descripción de JC-003 muestran una figura antropomorfa con tocado. Asociación retirada tras inspección visual del bloque 2. Posible relación con JC-021 pendiente de confirmar; no se reasigna por similitud.",
+        "GLB sin enlazar",
+        "Correspondencia del GLB pendiente",
+        "Condición del modelo pendiente"
+      ]
+    }
   },
   {
     "id": "jc_004",
-    "image_path": "corpus/images/jc_004.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_004.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figura antropomorfa compuesta sobre base",
@@ -167,7 +354,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial y frontal con simetría alta y expansión diagonal de brazos. La cabeza funciona como foco principal; el cuerpo como masa texturada continua; los brazos actúan como vectores laterales ascendentes. La base estabiliza el conjunto y refuerza la verticalidad ritualizada de la figura.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -210,12 +396,56 @@
       "brazos_elevados",
       "zoomorfizacion"
     ],
-    "texto_retrieval": "Figura antropomorfa compuesta Jama-Coaque sobre base rectangular, de alta densidad superficial y lógica híbrida entre forma humana y revestimiento zoomorfizado. La composición es axial y frontal con expansión diagonal de brazos elevados, pero el cuerpo abandona la lisura para cubrirse con módulos lanceolados superpuestos —plumaje, escamado o foliación— produciendo una lectura de metamorfosis formal. La cabeza concentra ojos circulares prominentes, apéndices faciales y placas dentadas; los brazos terminan en remates transformados. La base rectangular refuerza la verticalidad ritualizada. Para traducción generativa: alta densidad con cobertura casi total, contraste entre núcleo cefálico complejo y masa corporal texturada, zoomorfización periférica y brazos en expansión diagonal. Antropomorfo compuesto, alta densidad, superficie modular, metamorfosis formal, zoomorfización, híbrido."
+    "texto_retrieval": "Figura antropomorfa compuesta Jama-Coaque sobre base rectangular, de alta densidad superficial y lógica híbrida entre forma humana y revestimiento zoomorfizado. La composición es axial y frontal con expansión diagonal de brazos elevados, pero el cuerpo abandona la lisura para cubrirse con módulos lanceolados superpuestos —plumaje, escamado o foliación— produciendo una lectura de metamorfosis formal. La cabeza concentra ojos circulares prominentes, apéndices faciales y placas dentadas; los brazos terminan en remates transformados. La base rectangular refuerza la verticalidad ritualizada. Para traducción generativa: alta densidad con cobertura casi total, contraste entre núcleo cefálico complejo y masa corporal texturada, zoomorfización periférica y brazos en expansión diagonal. Antropomorfo compuesto, alta densidad, superficie modular, metamorfosis formal, zoomorfización, híbrido.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_004.jpeg",
+      "miniatura": "corpus/images/jc_004.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 132287,
+        "sha256": "88d3769c46e49e075b5aea468a68f1acc2ca70cfa7b94d995ba985579622a154",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Falta material",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_005",
-    "image_path": "corpus/images/jc_005.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_005.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina antropomorfa sedente con objeto sostenido",
@@ -223,7 +453,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial y frontal con estabilidad general del cuerpo y concentración secundaria en el objeto sostenido. La cabeza y el cuello concentran la primera jerarquía, mientras el objeto central funciona como segundo foco visual. Los brazos en arco dirigen la atención hacia el centro y las piernas compactas estabilizan el conjunto.",
     "simetria": "media-alta",
     "formas_dominantes": [
@@ -263,12 +492,56 @@
       "densidad_selectiva",
       "geometrizacion"
     ],
-    "texto_retrieval": "Figurina sedente Jama-Coaque con objeto sostenido, de composición frontal compacta y densidad selectiva. El sistema visual se organiza en dos focos jerárquicos: la cabeza con collar segmentado y tocado ceñido concentra la primera jerarquía; el objeto central decorado con incisiones y relieves geométricos funciona como segundo núcleo de atención. Los brazos en arco dirigen la lectura hacia el centro y el cuerpo liso contrasta deliberadamente con la complejidad del objeto. La lógica axial frontal se mantiene estable con la variación ornamental contenida en zonas específicas. Para traducción generativa: sistema compacto y frontal donde la relación figura-objeto organiza la lectura; contraste entre superficie lisa y núcleo central ornamentado. Sedente, objeto sostenido, collar, densidad selectiva, geometrización, frontalidad."
+    "texto_retrieval": "Figurina sedente Jama-Coaque con objeto sostenido, de composición frontal compacta y densidad selectiva. El sistema visual se organiza en dos focos jerárquicos: la cabeza con collar segmentado y tocado ceñido concentra la primera jerarquía; el objeto central decorado con incisiones y relieves geométricos funciona como segundo núcleo de atención. Los brazos en arco dirigen la lectura hacia el centro y el cuerpo liso contrasta deliberadamente con la complejidad del objeto. La lógica axial frontal se mantiene estable con la variación ornamental contenida en zonas específicas. Para traducción generativa: sistema compacto y frontal donde la relación figura-objeto organiza la lectura; contraste entre superficie lisa y núcleo central ornamentado. Sedente, objeto sostenido, collar, densidad selectiva, geometrización, frontalidad.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_005.jpeg",
+      "miniatura": "corpus/images/jc_005.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 82163,
+        "sha256": "ccae45b3e68321a990e699a74236dba5f0a5e4c0e862c9df2f69526db22b1c6f",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Falta material",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_006",
-    "image_path": "corpus/images/jc_006.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_006.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina antropomorfa reclinada o en posición prona",
@@ -276,7 +549,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición longitudinal con predominio horizontal del cuerpo y acento vertical en la cabeza. La figura se organiza por contraste entre un extremo frontal denso y jerárquico y una masa corporal extendida y simplificada. Los antebrazos actúan como soporte formal y visual del conjunto.",
     "simetria": "media",
     "formas_dominantes": [
@@ -316,12 +588,56 @@
       "jerarquia_cefalica",
       "composicion_longitudinal"
     ],
-    "texto_retrieval": "Figurina antropomorfa reclinada Jama-Coaque en posición prona, con lógica compositiva longitudinal y jerarquía cefálica extrema. La figura se apoya sobre los antebrazos con cuerpo alargado y superficie lisa, mientras la cabeza concentra toda la densidad ornamental mediante un tocado cilíndrico alto y una gola o estructura collariforme envolvente de gran volumen. El contraste es el principio visual dominante: extensión sobria del cuerpo versus complejidad del remate frontal. El eje horizontal es inusual dentro del corpus Jama-Coaque. Para traducción generativa: sistema longitudinal con condensación en cabeza y cuello; eje horizontal dominante; variación sobre el remate cefálico y la relación entre masa extendida y núcleo frontal denso. Reclinado, posición prona, tocado alto, collar voluminoso, jerarquía cefálica, composición longitudinal."
+    "texto_retrieval": "Figurina antropomorfa reclinada Jama-Coaque en posición prona, con lógica compositiva longitudinal y jerarquía cefálica extrema. La figura se apoya sobre los antebrazos con cuerpo alargado y superficie lisa, mientras la cabeza concentra toda la densidad ornamental mediante un tocado cilíndrico alto y una gola o estructura collariforme envolvente de gran volumen. El contraste es el principio visual dominante: extensión sobria del cuerpo versus complejidad del remate frontal. El eje horizontal es inusual dentro del corpus Jama-Coaque. Para traducción generativa: sistema longitudinal con condensación en cabeza y cuello; eje horizontal dominante; variación sobre el remate cefálico y la relación entre masa extendida y núcleo frontal denso. Reclinado, posición prona, tocado alto, collar voluminoso, jerarquía cefálica, composición longitudinal.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_006.jpeg",
+      "miniatura": "corpus/images/jc_006.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 97050,
+        "sha256": "e9dd800d71a3df9624530488147331e0c9fc2226bd4505421c06d27b7d3aa2a7",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Falta material",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_007",
-    "image_path": "corpus/images/jc_007.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_007.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina antropomorfa de pie con superestructura cefálica",
@@ -329,7 +645,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial dominante con lectura en tres cuartos y fuerte jerarquía superior. La cabeza funciona como nodo visual principal mediante acumulación y superposición de formas, mientras el cuerpo actúa como soporte estable y relativamente sobrio. El colgante circular en el pecho introduce un segundo foco frontal.",
     "simetria": "media",
     "formas_dominantes": [
@@ -372,12 +687,56 @@
       "colgante",
       "brazos_flexionados"
     ],
-    "texto_retrieval": "Figurina antropomorfa Jama-Coaque de pie con lectura frontal-tres cuartos y superestructura cefálica compuesta. La jerarquía visual se concentra en la cabeza mediante superposición de un elemento mascariforme o zoomorfizado de gran volumen sobre el rostro humano, formando un sistema cefálico de dos niveles. El cuerpo actúa como soporte estable y sobrio; un collar radial o segmentado y un colgante circular introducen un segundo foco en el pecho. La lógica axial se combina con expansión radial localizada en la zona cefálica. Para traducción generativa: condensación cefálica con superposición de niveles, segundo acento circular en pecho, peso superior dominante, modularidad ornamental localizada. Figura de pie, superestructura cefálica, mascariforme, zoomorfización, colgante, tres cuartos, jerarquía cefálica."
+    "texto_retrieval": "Figurina antropomorfa Jama-Coaque de pie con lectura frontal-tres cuartos y superestructura cefálica compuesta. La jerarquía visual se concentra en la cabeza mediante superposición de un elemento mascariforme o zoomorfizado de gran volumen sobre el rostro humano, formando un sistema cefálico de dos niveles. El cuerpo actúa como soporte estable y sobrio; un collar radial o segmentado y un colgante circular introducen un segundo foco en el pecho. La lógica axial se combina con expansión radial localizada en la zona cefálica. Para traducción generativa: condensación cefálica con superposición de niveles, segundo acento circular en pecho, peso superior dominante, modularidad ornamental localizada. Figura de pie, superestructura cefálica, mascariforme, zoomorfización, colgante, tres cuartos, jerarquía cefálica.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_007.jpeg",
+      "miniatura": "corpus/images/jc_007.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 90778,
+        "sha256": "43f5fb6230b8fbe8f6a3133d78fc39c3aff3460156eb54f830c16ed788a57fd5",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Falta material",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_008",
-    "image_path": "corpus/images/jc_008.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_008.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C.",
     "tipologia": "figurina antropomorfa sedente lateralizada",
@@ -385,12 +744,6 @@
     "tecnica": "modelado",
     "procedencia": "Costa norte del Ecuador",
     "coleccion": "Colección privada; fotografía Getty Images",
-    "referencia": "https://www.gettyimages.com/detail/news-photo/the-ancient-jama-coaque-culture-northern-coast-of-ecuador-news-photo/601100896",
-    "titulo": "Hombre sentado",
-    "dimensiones": "37 × 20 cm",
-    "numero_objeto": "Getty Images 601100896",
-    "derechos": "Imagen con licencia editorial de Getty Images; no es dominio público",
-    "verificacion": "verificada",
     "composicion": "Composición lateralizada y diagonal, con énfasis en la relación entre cabeza, manos y objeto. La masa corporal opera como volumen continuo de soporte, mientras la zona facial y manual concentra la acción y la mayor densidad formal. La figura se organiza más por curvatura general que por axialidad frontal.",
     "simetria": "baja",
     "formas_dominantes": [
@@ -431,12 +784,50 @@
       "objeto_pequeno",
       "densidad_selectiva"
     ],
-    "texto_retrieval": "Figurina antropomorfa sedente Jama-Coaque en vista lateral o tres cuartos, con lógica compositiva orgánica y lectura por curvatura. La figura no se organiza por axialidad frontal sino por la relación entre masa corporal curva —amplia, lisa, continua— y dos focos de densidad: la cabeza con nariz prominente, orejera discoidal grande y tratamiento capilar de módulos repetidos; y las manos reunidas en torno a un objeto pequeño. La postura sedente lateralizada y la inclinación hacia adelante producen una composición diagonal y recogida. Para traducción generativa: sistema de lectura lateral con concentración en perfil del rostro y acción manual; contraste entre masa lisa y zonas de detalle; variación sobre curvatura e inclinación. Sedente lateralizado, lateralidad, tres cuartos, orejera, acción manual, objeto pequeño, densidad selectiva."
+    "texto_retrieval": "Figurina antropomorfa sedente Jama-Coaque en vista lateral o tres cuartos, con lógica compositiva orgánica y lectura por curvatura. La figura no se organiza por axialidad frontal sino por la relación entre masa corporal curva —amplia, lisa, continua— y dos focos de densidad: la cabeza con nariz prominente, orejera discoidal grande y tratamiento capilar de módulos repetidos; y las manos reunidas en torno a un objeto pequeño. La postura sedente lateralizada y la inclinación hacia adelante producen una composición diagonal y recogida. Para traducción generativa: sistema de lectura lateral con concentración en perfil del rostro y acción manual; contraste entre masa lisa y zonas de detalle; variación sobre curvatura e inclinación. Sedente lateralizado, lateralidad, tres cuartos, orejera, acción manual, objeto pequeño, densidad selectiva.",
+    "dimensiones": "37 × 20 cm",
+    "numero_objeto": "Getty Images 601100896",
+    "version_datos": 2,
+    "nombre": "Hombre sentado",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_008.jpeg",
+      "miniatura": "corpus/images/jc_008.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Imagen con licencia editorial de Getty Images; no es dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.gettyimages.com/detail/news-photo/the-ancient-jama-coaque-culture-northern-coast-of-ecuador-news-photo/601100896",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 99502,
+        "sha256": "d865c5d4a4a4b332b3e7f8c8cf484d77d84ee4e337f4627d32a7d31d8b5118f4",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_009",
-    "image_path": "corpus/images/jc_009.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_009.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–1531 d. C.",
     "tipologia": "figurina antropomorfa sedente con atributos manuales",
@@ -444,12 +835,6 @@
     "tecnica": "modelado",
     "procedencia": "Costa norte del Ecuador",
     "coleccion": "Colección privada; fotografía Getty Images",
-    "referencia": "https://www.gettyimages.com/detail/news-photo/the-ancient-jama-coaque-culture-northern-coast-of-ecuador-news-photo/601100866",
-    "titulo": "Figura masculina sedente con recipientes",
-    "dimensiones": "15 × 8 × 25 cm",
-    "numero_objeto": "Getty Images 601100866",
-    "derechos": "Imagen con licencia editorial de Getty Images; no es dominio público",
-    "verificacion": "verificada",
     "composicion": "Composición axial con énfasis secundario en las manos. La cabeza organiza la jerarquía superior; los objetos sostenidos crean dos focos manuales laterales; el torso y las piernas estabilizan el conjunto con volúmenes compactos y un soporte posterior integrado.",
     "simetria": "media",
     "formas_dominantes": [
@@ -491,12 +876,50 @@
       "bandas_corporales",
       "jerarquia_cefalica"
     ],
-    "texto_retrieval": "Figurina sedente antropomorfa Jama-Coaque con doble atributo manual y jerarquía cefálica frontal. La composición es axial con bifurcación funcional en las manos: la cabeza grande con rasgos marcados organiza la jerarquía superior; un recipiente abierto y un objeto alargado sostenidos crean focos laterales activos que enriquecen la lectura sin romper la frontalidad. El cuello con bandas superpuestas y las extremidades con anillos o brazaletes modelados añaden ritmo vertical. El cuerpo estable y el soporte posterior anclan el conjunto. Para traducción generativa: sistema sedente compacto con cabeza dominante, manos activas y ritmo de bandas anulares; contraste entre estabilidad corporal y focos funcionales laterales. Sedente, atributos manuales, recipiente, objeto alargado, bandas corporales, jerarquía cefálica, frontalidad."
+    "texto_retrieval": "Figurina sedente antropomorfa Jama-Coaque con doble atributo manual y jerarquía cefálica frontal. La composición es axial con bifurcación funcional en las manos: la cabeza grande con rasgos marcados organiza la jerarquía superior; un recipiente abierto y un objeto alargado sostenidos crean focos laterales activos que enriquecen la lectura sin romper la frontalidad. El cuello con bandas superpuestas y las extremidades con anillos o brazaletes modelados añaden ritmo vertical. El cuerpo estable y el soporte posterior anclan el conjunto. Para traducción generativa: sistema sedente compacto con cabeza dominante, manos activas y ritmo de bandas anulares; contraste entre estabilidad corporal y focos funcionales laterales. Sedente, atributos manuales, recipiente, objeto alargado, bandas corporales, jerarquía cefálica, frontalidad.",
+    "dimensiones": "15 × 8 × 25 cm",
+    "numero_objeto": "Getty Images 601100866",
+    "version_datos": 2,
+    "nombre": "Figura masculina sedente con recipientes",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_009.jpeg",
+      "miniatura": "corpus/images/jc_009.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Imagen con licencia editorial de Getty Images; no es dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.gettyimages.com/detail/news-photo/the-ancient-jama-coaque-culture-northern-coast-of-ecuador-news-photo/601100866",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 145773,
+        "sha256": "75812d7e3d2ee3099d9e82cda7714b0d90727cf462a55b2466fa1c759f9bea77",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_010",
-    "image_path": "corpus/images/jc_010.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_010.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina antropomorfa frontal con revestimiento ornamental",
@@ -504,7 +927,6 @@
     "tecnica": "",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial y frontal con jerarquía superior y densificación casi continua. La cabeza actúa como nodo dominante; el revestimiento frontal rectangular funciona como gran campo ornamental central; los bordes laterales y la base expanden la silueta mediante apéndices repetidos.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -548,12 +970,56 @@
       "jerarquia_cefalica",
       "adicion_periferica"
     ],
-    "texto_retrieval": "Figurina antropomorfa frontal Jama-Coaque de alta densidad superficial y silueta expandida por adición periférica. La cabeza concentra un tocado expandido con apéndice superior y grandes orejeras discoidales; el cuerpo está cubierto por un revestimiento o peto frontal rectangular de protuberancias ovaladas y borde modular que absorbe el límite entre cuerpo y adorno. Los apéndices laterales y basales activan la silueta periférica. La lógica es de densificación acumulativa: el ornamento no decora la superficie sino que la reemplaza. Para traducción generativa: sistema frontal de alta repetición con cabeza expandida, campo central muy intervenido y silueta activada por apéndices periféricos; variación sobre ritmo del campo central y borde periférico. Frontalidad, alta densidad, revestimiento frontal, orejeras, tocado expandido, modularidad, jerarquía cefálica, adición periférica."
+    "texto_retrieval": "Figurina antropomorfa frontal Jama-Coaque de alta densidad superficial y silueta expandida por adición periférica. La cabeza concentra un tocado expandido con apéndice superior y grandes orejeras discoidales; el cuerpo está cubierto por un revestimiento o peto frontal rectangular de protuberancias ovaladas y borde modular que absorbe el límite entre cuerpo y adorno. Los apéndices laterales y basales activan la silueta periférica. La lógica es de densificación acumulativa: el ornamento no decora la superficie sino que la reemplaza. Para traducción generativa: sistema frontal de alta repetición con cabeza expandida, campo central muy intervenido y silueta activada por apéndices periféricos; variación sobre ritmo del campo central y borde periférico. Frontalidad, alta densidad, revestimiento frontal, orejeras, tocado expandido, modularidad, jerarquía cefálica, adición periférica.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_010.jpeg",
+      "miniatura": "corpus/images/jc_010.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 163419,
+        "sha256": "0743d5df9859f05cfe3a162ee01f0a09d75b228c8a06beb454881a98cabc408a",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Falta material",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_011",
-    "image_path": "corpus/images/jc_011.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_011.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "350 a. C.–450 d. C.",
     "tipologia": "figura antropomorfa sedente con expansión cefálica y colgante central",
@@ -561,12 +1027,6 @@
     "tecnica": "modelado con aplicaciones plásticas",
     "procedencia": "Ecuador",
     "coleccion": "Museu Etnològic i de Cultures del Món, Seu Montcada",
-    "referencia": "https://cataleg.museuetnologic.bcn.cat/fitxa/comodats_meb/H603338/?lang=es",
-    "titulo": "Figura masculina",
-    "dimensiones": "39 × 19 cm",
-    "numero_objeto": "MCM 2 04",
-    "derechos": "Consultar condiciones del museo",
-    "verificacion": "verificada",
     "composicion": "Composición axial y frontal con jerarquía superior marcada. La cabeza y el pecho concentran la mayor densidad visual mediante tocado, orejeras y colgante central. Brazos y hombros prolongan la expansión ornamental, mientras piernas y asiento estabilizan la figura con volúmenes compactos.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -610,12 +1070,50 @@
       "modularidad",
       "alta_densidad"
     ],
-    "texto_retrieval": "Figura sedente frontal con jerarquía cefálica fuerte, gran tocado expandido, orejeras perforadas, collar segmentado y colgante bilobulado central. Sistema axial con condensación ornamental en cabeza, hombros y pecho, y cuerpo subordinado a expansión modular superior."
+    "texto_retrieval": "Figura sedente frontal con jerarquía cefálica fuerte, gran tocado expandido, orejeras perforadas, collar segmentado y colgante bilobulado central. Sistema axial con condensación ornamental en cabeza, hombros y pecho, y cuerpo subordinado a expansión modular superior.",
+    "dimensiones": "39 × 19 cm",
+    "numero_objeto": "MCM 2 04",
+    "version_datos": 2,
+    "nombre": "Figura masculina",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_011.jpeg",
+      "miniatura": "corpus/images/jc_011.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Consultar condiciones del museo"
+    },
+    "fuente_verificable": {
+      "referencia": "https://cataleg.museuetnologic.bcn.cat/fitxa/comodats_meb/H603338/?lang=es",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 132892,
+        "sha256": "d5f766a809b4a988519a3d9c8e72a3619ca4025ec225c2cc42e241e11bd685d2",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_012",
-    "image_path": "corpus/images/jc_012.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_012.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figura antropomorfa sedente con tocado cónico y torso compacto",
@@ -623,7 +1121,6 @@
     "tecnica": "modelado, aplicaciones, incisión",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial y frontal de alta estabilidad. La cabeza y el tocado constituyen la jerarquía superior, mientras collar, módulos pectorales y bandas en extremidades distribuyen el detalle de manera contenida. El torso actúa como campo central relativamente limpio y las piernas sostienen la masa sobre un asiento integrado.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -666,12 +1163,55 @@
       "geometrizacion",
       "densidad_media"
     ],
-    "texto_retrieval": "Figura sedente frontal con alta estabilidad axial, tocado cónico, collar de cuentas, módulos ovalados en el pecho y bandas incisas en extremidades. Sistema compacto, geométrico y contenido, con jerarquía superior moderada y torso relativamente limpio."
+    "texto_retrieval": "Figura sedente frontal con alta estabilidad axial, tocado cónico, collar de cuentas, módulos ovalados en el pecho y bandas incisas en extremidades. Sistema compacto, geométrico y contenido, con jerarquía superior moderada y torso relativamente limpio.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_012.jpg",
+      "miniatura": "corpus/images/jc_012.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 49888,
+        "sha256": "e3c6490de486a0d85f6afe4b53045854cffde3d25a8ef5ab9bcac1d25cdc4a36",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_013",
-    "image_path": "corpus/images/jc_013.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_013.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–1530 d. C.",
     "tipologia": "motivo palmar estilizado con espiral central",
@@ -679,12 +1219,6 @@
     "tecnica": "modelado y relieve",
     "procedencia": "",
     "coleccion": "Museo de Arte Precolombino Casa del Alabado",
-    "referencia": "https://artsandculture.google.com/asset/stamp/RwE2XcMEUIhlOw",
-    "titulo": "Estampilla",
-    "dimensiones": "6,9 × 4,5 cm",
-    "numero_objeto": "",
-    "derechos": "Derechos de imagen: Museo Casa del Alabado; no consta como dominio público",
-    "verificacion": "verificada",
     "composicion": "Composición frontal, compacta y centrípeta. La espiral central domina la lectura visual y organiza toda la superficie interna, mientras el contorno manual superior actúa como marco reconocible del signo.",
     "simetria": "media-alta",
     "formas_dominantes": [
@@ -721,12 +1255,51 @@
       "modulo_iconografico",
       "centripeto"
     ],
-    "texto_retrieval": "Motivo aislado de mano estilizada con gran espiral central, composición frontal compacta y lectura centrípeta. Contorno palmar simplificado con dedos segmentados y foco visual único en el centro."
+    "texto_retrieval": "Motivo aislado de mano estilizada con gran espiral central, composición frontal compacta y lectura centrípeta. Contorno palmar simplificado con dedos segmentados y foco visual único en el centro.",
+    "dimensiones": "6,9 × 4,5 cm",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Estampilla",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_013.jpg",
+      "miniatura": "corpus/images/jc_013.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Derechos de imagen: Museo Casa del Alabado; no consta como dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://artsandculture.google.com/asset/stamp/RwE2XcMEUIhlOw",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 68441,
+        "sha256": "187b6b4a27c00699f21a46e8b486eaaa65919224a225ace7cd93ee90c790f3de",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta procedencia",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_014",
-    "image_path": "corpus/images/jc_014.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_014.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figura antropomorfa frontal con medallón pectoral y base compleja",
@@ -734,7 +1307,6 @@
     "tecnica": "modelado con aplicaciones plásticas",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial en la mitad superior y más ambigua en la inferior. La cabeza y el pecho concentran la mayor legibilidad, mientras la base prolonga la figura con una masa irregular y activa. Los brazos introducen asimetría gestual dentro de una estructura general frontal.",
     "simetria": "media",
     "formas_dominantes": [
@@ -776,12 +1348,55 @@
       "asimetria_gestual",
       "densidad_media_alta"
     ],
-    "texto_retrieval": "Figura antropomorfa frontal con jerarquía cefálica, grandes orejeras colgantes y medallón pectoral. La mitad superior es más axial y legible, mientras la base inferior introduce complejidad, curvaturas y una silueta menos estable."
+    "texto_retrieval": "Figura antropomorfa frontal con jerarquía cefálica, grandes orejeras colgantes y medallón pectoral. La mitad superior es más axial y legible, mientras la base inferior introduce complejidad, curvaturas y una silueta menos estable.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_014.jpg",
+      "miniatura": "corpus/images/jc_014.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 81264,
+        "sha256": "ac77ff8992b18567d959bab65f76db4ec7de8ba54a49cb1ed52c0a7a7824cad2",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_015",
-    "image_path": "corpus/images/jc_015.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_015.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figura antropomorfa asociada a vasija globular",
@@ -789,7 +1404,6 @@
     "tecnica": "modelado con aplicaciones plásticas",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición frontal en la figura y volumétrica en el contenedor. La cabeza, el pecho y las manos concentran la mayor densidad visual, mientras la vasija posterior funciona como segundo volumen dominante y soporte estructural del conjunto.",
     "simetria": "media-alta",
     "formas_dominantes": [
@@ -832,12 +1446,55 @@
       "atributos_manuales",
       "faldellin"
     ],
-    "texto_retrieval": "Figura antropomorfa frontal unida a una vasija globular posterior. La cabeza, el medallón pectoral y las manos sostienen la lectura principal, mientras la masa redondeada posterior actúa como segundo volumen dominante y soporte del conjunto."
+    "texto_retrieval": "Figura antropomorfa frontal unida a una vasija globular posterior. La cabeza, el medallón pectoral y las manos sostienen la lectura principal, mientras la masa redondeada posterior actúa como segundo volumen dominante y soporte del conjunto.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_015.jpg",
+      "miniatura": "corpus/images/jc_015.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 79035,
+        "sha256": "883727308fe20bd4d57d3e8f703b97928954a94e3ccbfe050c8f2de1fb84371f",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_016",
-    "image_path": "corpus/images/jc_016.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_016.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "figura antropomorfa de pie con masa continua y baja densidad",
@@ -845,7 +1502,6 @@
     "tecnica": "modelado con incisión",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición axial y frontal de alta estabilidad. La cabeza y el tocado constituyen el foco principal, mientras el cuerpo se organiza como bloque vertical continuo con escasa diferenciación interna. Las manos abiertas introducen una ligera expansión lateral.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -887,12 +1543,55 @@
       "tocado_lateral",
       "collar_simple"
     ],
-    "texto_retrieval": "Figura antropomorfa frontal de pie, con cuerpo tubular o continuo, baja densidad ornamental, tocado con apéndices laterales caídos y manos abiertas. Sistema muy estable, axial y compacto, con pocos focos de detalle."
+    "texto_retrieval": "Figura antropomorfa frontal de pie, con cuerpo tubular o continuo, baja densidad ornamental, tocado con apéndices laterales caídos y manos abiertas. Sistema muy estable, axial y compacto, con pocos focos de detalle.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_016.jpg",
+      "miniatura": "corpus/images/jc_016.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 59806,
+        "sha256": "a29c89ea60e0276d371ea80489d972471e3f3c9d7e47d93a9f3a7e5ef5133674",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_017",
-    "image_path": "corpus/images/jc_017.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_017.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "",
     "tipologia": "motivo abstracto compacto con espirales y angularidad interna",
@@ -900,7 +1599,6 @@
     "tecnica": "incisión y relieve",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "",
     "composicion": "Composición compacta y no simétrica, organizada por un recorrido lineal quebrado que domina el centro de la superficie. Las espirales introducen focos secundarios dentro de una estructura principalmente angular y direccional.",
     "simetria": "baja",
     "formas_dominantes": [
@@ -939,12 +1637,55 @@
       "densidad_media_alta",
       "sintesis_formal"
     ],
-    "texto_retrieval": "Motivo aislado abstracto de contorno irregular, con líneas angulares paralelas y dos espirales visibles. Estructura compacta, no simétrica y direccional, con borde recortado y pequeñas salientes modulares."
+    "texto_retrieval": "Motivo aislado abstracto de contorno irregular, con líneas angulares paralelas y dos espirales visibles. Estructura compacta, no simétrica y direccional, con borde recortado y pequeñas salientes modulares.",
+    "dimensiones": null,
+    "numero_objeto": null,
+    "version_datos": 2,
+    "nombre": null,
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_017.jpg",
+      "miniatura": "corpus/images/jc_017.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": null
+    },
+    "fuente_verificable": {
+      "referencia": "",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 82644,
+        "sha256": "2cd1beccb733bccfaf5df3699ca1da9c8001452aa80f36aa2d1f931f7e640b0a",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta nombre",
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fuente verificable pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_018",
-    "image_path": "corpus/images/jc_018.jpg",
-    "thumbnail_path": "corpus/images/thumbs/jc_018.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C.",
     "tipologia": "figura antropomorfa sedente con peto rectangular y tocado expandido",
@@ -952,12 +1693,6 @@
     "tecnica": "modelado, pintura y engobe",
     "procedencia": "Ecuador",
     "coleccion": "Brooklyn Museum",
-    "referencia": "https://www.brooklynmuseum.org/objects/113875",
-    "titulo": "Figura sentada",
-    "dimensiones": "33 × 16,8 × 19,1 cm",
-    "numero_objeto": "86.107.10",
-    "derechos": "Consultar condiciones del Brooklyn Museum",
-    "verificacion": "verificada",
     "composicion": "Composición axial y frontal con fuerte jerarquía superior y central. La cabeza y el peto frontal forman los dos grandes focos de lectura, unidos por el collar y el colgante. Las piernas cilíndricas y el asiento funcionan como soporte compacto y subordinado.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -1000,20 +1735,57 @@
       "tocado_expandido",
       "densidad_alta"
     ],
-    "texto_retrieval": "Figura sedente frontal con fuerte jerarquía cefálica, gran tocado expandido, peto rectangular dominante y colgante bilobulado. Sistema axial estable, con dos focos principales: cabeza y campo frontal del torso."
+    "texto_retrieval": "Figura sedente frontal con fuerte jerarquía cefálica, gran tocado expandido, peto rectangular dominante y colgante bilobulado. Sistema axial estable, con dos focos principales: cabeza y campo frontal del torso.",
+    "dimensiones": "33 × 16,8 × 19,1 cm",
+    "numero_objeto": "86.107.10",
+    "version_datos": 2,
+    "nombre": "Figura sentada",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_018.jpg",
+      "miniatura": "corpus/images/jc_018.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Consultar condiciones del Brooklyn Museum"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.brooklynmuseum.org/objects/113875",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 48006,
+        "sha256": "0163647c1d017f69f689d4e3e2cf76de8d3a0d0e9020fd9f2b77209690ee7931",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_019",
-    "image_path": "corpus/images/jc_019.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_019.jpeg",
-    "cultura": "Jama-Coaque",
-    "periodo": "",
+    "cultura": "Tolita-Tumaco",
+    "periodo": "siglo I–siglo V d. C.",
     "tipologia": "objeto antropomorfo axial con cabeza esquemática y cuerpo cónico",
-    "material": "cerámica",
-    "tecnica": "modelado",
-    "procedencia": "",
-    "coleccion": "",
-    "referencia": "",
+    "material": "hueso",
+    "tecnica": "",
+    "procedencia": "Colombia o Ecuador",
+    "coleccion": "The Metropolitan Museum of Art",
     "composicion": "Composición axial y frontal de alta síntesis. La cabeza ocupa el foco principal, mientras el resto del objeto se resuelve como un único eje descendente y afilado. La lectura depende del contraste entre rasgos faciales concentrados y cuerpo lineal continuo.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -1044,7 +1816,7 @@
     "preset_ids": [],
     "notas_traduccion": "Traducir como objeto antropomorfizado de síntesis alta, con cabeza legible y cuerpo reducido a eje lineal. Priorizar proporción extrema entre remate facial y prolongación cónica. Útil como módulo axial, pin o implemento visualmente humanizado.",
     "tags": [
-      "Jama-Coaque",
+      "Tolita-Tumaco",
       "objeto_antropomorfo",
       "axial",
       "sintesis_formal",
@@ -1053,12 +1825,92 @@
       "cuerpo_conico",
       "motivo_reducido"
     ],
-    "texto_retrieval": "Objeto antropomorfo pequeño, frontal y axial, con cabeza esquemática, ojos circulares profundos, manos adheridas y cuerpo cónico continuo. Sistema de síntesis extrema, donde la cabeza concentra la legibilidad y el resto funciona como eje alargado."
+    "texto_retrieval": "Objeto antropomorfo pequeño, frontal y axial, con cabeza esquemática, ojos circulares profundos, manos adheridas y cuerpo cónico continuo. Sistema de síntesis extrema, donde la cabeza concentra la legibilidad y el resto funciona como eje alargado.",
+    "dimensiones": "7,6 × 0,6 cm",
+    "numero_objeto": "1980.34.23",
+    "version_datos": 2,
+    "nombre": "Figure",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_019.jpeg",
+      "miniatura": "corpus/images/jc_019.jpeg",
+      "condicion": "fotografia_objeto",
+      "credito": "The Metropolitan Museum of Art",
+      "derechos": "Dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.metmuseum.org/art/collection/search/313567",
+      "fecha_consulta": "2026-09-10"
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": {
+      "presetId": "figura",
+      "url": "/assets/models/tolita-tumaco/jc_019/jc_019.glb",
+      "condicion": "reinterpretacion",
+      "autor": "Carolina Cordova",
+      "nota_atribucion": "Atribución Tolita-Tumaco y material hueso confirmados en la ficha oficial del Met 1980.34.23 el 2026-09-10. Se conserva en contradicciones el historial de la atribución anterior.",
+      "correspondencia": "verificada",
+      "vinculado": true
+    },
+    "modelos_descartados": [],
+    "contradicciones": [
+      {
+        "ambito": "documental",
+        "campo": "cultura",
+        "valor_alternativo": "Tolita-Tumaco",
+        "fuente": "Entrega Carolina Cordova, FICHAS_DEFINITIVAS.md, PIEZA_03; https://www.metmuseum.org/art/collection/search/313567",
+        "estado": "resuelta",
+        "descripcion": "La entrega atribuye la pieza fuente a Tolita-Tumaco; la ficha del corpus conserva una atribución diferente, pendiente de conciliación. Resuelto el 2026-09-10 mediante la ficha oficial del Met 1980.34.23: Tolita-Tumaco (valor previo: Jama-Coaque)."
+      },
+      {
+        "ambito": "documental",
+        "campo": "material",
+        "valor_alternativo": "hueso",
+        "fuente": "Entrega Carolina Cordova, FICHAS_DEFINITIVAS.md, PIEZA_03; https://www.metmuseum.org/art/collection/search/313567",
+        "estado": "resuelta",
+        "descripcion": "El corpus indica cerámica; la entrega documenta hueso. Se conservan ambas afirmaciones sin resolver su atribución. Resuelto el 2026-09-10 mediante la ficha oficial del Met 1980.34.23: hueso (valor previo: cerámica)."
+      },
+      {
+        "ambito": "integracion",
+        "campo": "modelo_3d",
+        "valor_alternativo": null,
+        "fuente": "Correspondencia visual del bloque 3D",
+        "estado": "resuelta",
+        "descripcion": "Modelo enlazado y técnicamente cargable, con conflicto documental de cultura y material sin resolver.Resuelto el 2026-09-10: atribución conciliada con la fuente institucional y modelo funcional comprobado en interfaz."
+      },
+      {
+        "ambito": "documental",
+        "campo": "tecnica",
+        "valor_alternativo": "modelado",
+        "fuente": "Corpus anterior a consolidación; Met 1980.34.23 no especifica técnica.",
+        "estado": "resuelta",
+        "descripcion": "Se conserva aquí el valor previo «modelado», asociado a la anterior atribución cerámica. Técnica actual no documentada; campo vacío."
+      }
+    ],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 20789,
+        "sha256": "8ccb4c368e27a7fc44672d1b101ad30202b2d95a5cd729550ba0d225be35892a",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": {
+        "disponible": true,
+        "bytes": 5093196,
+        "sha256": "33b3af27e0f417b010f164e2a5de43f4c6c7e81b4da071dd2493ddab48a885c8",
+        "carga_tecnica": "verificada",
+        "visualizacion_interfaz": "verificada",
+        "evidencia": "HTTP y GLTFLoader verificados en desarrollo/producción en el bloque de migración. Visualización y controles comprobados en la interfaz en los bloques 2 y 3 (2026-09-10); el bloqueo anterior del navegador quedó resuelto. Esta prueba acredita funcionamiento, no correspondencia patrimonial."
+      }
+    },
+    "estado_documental": "COMPLETA",
+    "estado_integracion": "COMPLETA",
+    "motivos_completitud": {
+      "documental": [],
+      "integracion": []
+    }
   },
   {
     "id": "jc_020",
-    "image_path": "corpus/images/jc_020.jpeg",
-    "thumbnail_path": "corpus/images/thumbs/jc_020.jpeg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C.",
     "tipologia": "figura antropomorfa frontal con objeto tubular y acción manual central",
@@ -1066,12 +1918,6 @@
     "tecnica": "modelado con aplicaciones plásticas y policromía",
     "procedencia": "",
     "coleccion": "Museo Antropológico y de Arte Contemporáneo (MAAC)",
-    "referencia": "https://remab.culturaypatrimonio.gob.ec/perfilrepositorio?hash=5c1b7b8f219a98e7558a9845edd58b21",
-    "titulo": "Sacerdote",
-    "dimensiones": "Entre 10 y 35 cm de alto (según ficha)",
-    "numero_objeto": "GA-25-2046-81",
-    "derechos": "Estado ecuatoriano",
-    "verificacion": "parcial",
     "composicion": "Composición axial y frontal con doble jerarquía: cabeza expandida en la parte superior y acción manual central en el eje medio. Las manos conducen la mirada hacia el objeto tubular, mientras piernas y torso sostienen la figura con masa compacta y estable.",
     "simetria": "alta",
     "formas_dominantes": [
@@ -1114,12 +1960,52 @@
       "eje_central",
       "bandas_corporales"
     ],
-    "texto_retrieval": "Figura antropomorfa frontal de pie con gran tocado expandido y objeto tubular sostenido con ambas manos frente a la boca. Sistema axial y compacto, con acción central fuerte y jerarquía compartida entre cabeza y eje manual."
+    "texto_retrieval": "Figura antropomorfa frontal de pie con gran tocado expandido y objeto tubular sostenido con ambas manos frente a la boca. Sistema axial y compacto, con acción central fuerte y jerarquía compartida entre cabeza y eje manual.",
+    "dimensiones": "Entre 10 y 35 cm de alto (según ficha)",
+    "numero_objeto": "GA-25-2046-81",
+    "version_datos": 2,
+    "nombre": "Sacerdote",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_020.jpeg",
+      "miniatura": "corpus/images/jc_020.jpeg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Estado ecuatoriano"
+    },
+    "fuente_verificable": {
+      "referencia": "https://remab.culturaypatrimonio.gob.ec/perfilrepositorio?hash=5c1b7b8f219a98e7558a9845edd58b21",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 65918,
+        "sha256": "893da4bd1102e7b229df128fc3bd46a8d63b12a3790efb1ca28ee416bfc656bd",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta procedencia",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_021",
-    "image_path": "corpus/images/jc_021.jpg",
-    "thumbnail_path": "corpus/images/jc_021.jpg",
     "cultura": "Manteño-Huancavilca",
     "periodo": "800–1534 d. C.",
     "tipologia": "otro",
@@ -1127,16 +2013,17 @@
     "tecnica": "mixto",
     "procedencia": "Ecuador",
     "coleccion": "National Museum of the American Indian",
-    "referencia": "https://americanindian.si.edu/collections-search/object/NMAI_17328",
-    "titulo": "Asiento de piedra",
-    "dimensiones": "40 × 68 × 75 cm",
-    "numero_objeto": "016380.000",
-    "derechos": "Consultar condiciones del NMAI",
-    "verificacion": "verificada",
     "composicion": "centrada",
     "simetria": "bilateral",
-    "formas_dominantes": ["geométrico", "curvilíneo"],
-    "motivos": ["asiento en U", "figura antropomorfa", "base rectangular"],
+    "formas_dominantes": [
+      "geométrico",
+      "curvilíneo"
+    ],
+    "motivos": [
+      "asiento en U",
+      "figura antropomorfa",
+      "base rectangular"
+    ],
     "densidad_visual": "media",
     "peso_visual": "central",
     "tono_dominante": "tierra",
@@ -1148,13 +2035,57 @@
     "variacion_sugerida": 24,
     "preset_ids": [],
     "notas_traduccion": "No es Jama-Coaque; se conserva con su atribución Manteño-Huancavilca para evitar contaminación cultural del corpus.",
-    "tags": ["Manteño-Huancavilca", "asiento", "piedra", "antropomorfo", "axial"],
-    "texto_retrieval": "Asiento de piedra Manteño-Huancavilca con arco en U y soporte antropomorfo."
+    "tags": [
+      "Manteño-Huancavilca",
+      "asiento",
+      "piedra",
+      "antropomorfo",
+      "axial"
+    ],
+    "texto_retrieval": "Asiento de piedra Manteño-Huancavilca con arco en U y soporte antropomorfo.",
+    "dimensiones": "40 × 68 × 75 cm",
+    "numero_objeto": "016380.000",
+    "version_datos": 2,
+    "nombre": "Asiento de piedra",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_021.jpg",
+      "miniatura": "corpus/images/jc_021.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Consultar condiciones del NMAI"
+    },
+    "fuente_verificable": {
+      "referencia": "https://americanindian.si.edu/collections-search/object/NMAI_17328",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 44644,
+        "sha256": "69aaf1cfceac6e64f6c66b8064c990324f59897d858e1e935f9a367fa67fefcd",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_025",
-    "image_path": "corpus/images/jc_025.jpg",
-    "thumbnail_path": "corpus/images/jc_025.jpg",
     "cultura": "Atribución posible Jama-Coaque",
     "periodo": "",
     "tipologia": "figurina",
@@ -1162,16 +2093,17 @@
     "tecnica": "mixto",
     "procedencia": "",
     "coleccion": "",
-    "referencia": "Ficha «imagen posiblemente jama-coaque numero 3»; identidad museográfica no localizada",
-    "titulo": "Dos figuras antropomorfas con atuendo ceremonial",
-    "dimensiones": "",
-    "numero_objeto": "",
-    "derechos": "No determinados",
-    "verificacion": "pendiente",
     "composicion": "distribuida",
     "simetria": "ninguna",
-    "formas_dominantes": ["orgánico", "mixto"],
-    "motivos": ["figuras antropomorfas", "tocados", "objetos sostenidos"],
+    "formas_dominantes": [
+      "orgánico",
+      "mixto"
+    ],
+    "motivos": [
+      "figuras antropomorfas",
+      "tocados",
+      "objetos sostenidos"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "uniforme",
     "tono_dominante": "tierra",
@@ -1183,13 +2115,59 @@
     "variacion_sugerida": 35,
     "preset_ids": [],
     "notas_traduccion": "No se asigna museo, fecha ni número de objeto porque la ficha declara que no encontró una imagen idéntica.",
-    "tags": ["atribucion_pendiente", "antropomorfo", "tocado", "ceremonial"],
-    "texto_retrieval": "Dos figuras antropomorfas de posible estilo Jama-Coaque; atribución e identidad pendientes."
+    "tags": [
+      "atribucion_pendiente",
+      "antropomorfo",
+      "tocado",
+      "ceremonial"
+    ],
+    "texto_retrieval": "Dos figuras antropomorfas de posible estilo Jama-Coaque; atribución e identidad pendientes.",
+    "dimensiones": "",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Dos figuras antropomorfas con atuendo ceremonial",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_025.jpg",
+      "miniatura": "corpus/images/jc_025.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "No determinados"
+    },
+    "fuente_verificable": {
+      "referencia": "Ficha «imagen posiblemente jama-coaque numero 3»; identidad museográfica no localizada",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 87663,
+        "sha256": "84a45aa4cfe7880d00ed3f7cc2b63a97703cb32e053ea0ddcdc274645a2df1f2",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta procedencia",
+        "Falta periodo",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_026",
-    "image_path": "corpus/images/jc_026.jpg",
-    "thumbnail_path": "corpus/images/jc_026.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1197,16 +2175,19 @@
     "tecnica": "modelado",
     "procedencia": "Costa del Ecuador",
     "coleccion": "Atribuida en la ficha a Museo Casa del Alabado; registro por confirmar",
-    "referencia": "https://www.flickr.com/photos/63410285@N06/5793798214/",
-    "titulo": "Músico con flauta de pan",
-    "dimensiones": "44 cm de alto (según ficha)",
-    "numero_objeto": "",
-    "derechos": "No determinados",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["geométrico", "lineal", "mixto"],
-    "motivos": ["músico", "flauta de pan", "tocado", "orejeras"],
+    "formas_dominantes": [
+      "geométrico",
+      "lineal",
+      "mixto"
+    ],
+    "motivos": [
+      "músico",
+      "flauta de pan",
+      "tocado",
+      "orejeras"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "central",
     "tono_dominante": "tierra",
@@ -1218,13 +2199,58 @@
     "variacion_sugerida": 38,
     "preset_ids": [],
     "notas_traduccion": "La identificación del instrumento procede de la ficha; la institución y la cronología requieren confirmación primaria.",
-    "tags": ["Jama-Coaque", "musico", "flauta_de_pan", "tocado", "frontal"],
-    "texto_retrieval": "Figura Jama-Coaque atribuida como músico con flauta de pan y tocado escalonado."
+    "tags": [
+      "Jama-Coaque",
+      "musico",
+      "flauta_de_pan",
+      "tocado",
+      "frontal"
+    ],
+    "texto_retrieval": "Figura Jama-Coaque atribuida como músico con flauta de pan y tocado escalonado.",
+    "dimensiones": "44 cm de alto (según ficha)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Músico con flauta de pan",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_026.jpg",
+      "miniatura": "corpus/images/jc_026.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "No determinados"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.flickr.com/photos/63410285@N06/5793798214/",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 94640,
+        "sha256": "a72afae13f0240b495bc4fb5d4b9d7d172a98d986fa6d73a04bee7bf4497b927",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_032",
-    "image_path": "corpus/images/jc_032.jpg",
-    "thumbnail_path": "corpus/images/jc_032.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1232,16 +2258,17 @@
     "tecnica": "mixto",
     "procedencia": "Costa del Ecuador",
     "coleccion": "MAAC (según ficha; sin número de objeto)",
-    "referencia": "Ficha técnica JOANA COAQUE",
-    "titulo": "Escultura de maternidad",
-    "dimensiones": "12–15 cm de alto; 10–12 cm de ancho (aprox.)",
-    "numero_objeto": "",
-    "derechos": "No determinados",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "ninguna",
-    "formas_dominantes": ["orgánico", "curvilíneo"],
-    "motivos": ["figura sedente", "adulto", "dos infantes"],
+    "formas_dominantes": [
+      "orgánico",
+      "curvilíneo"
+    ],
+    "motivos": [
+      "figura sedente",
+      "adulto",
+      "dos infantes"
+    ],
     "densidad_visual": "media",
     "peso_visual": "central",
     "tono_dominante": "tierra",
@@ -1253,13 +2280,58 @@
     "variacion_sugerida": 30,
     "preset_ids": [],
     "notas_traduccion": "La lectura de maternidad es la propuesta de la ficha; falta un registro museográfico identificable.",
-    "tags": ["Jama-Coaque", "maternidad", "sedente", "infantes", "grupo"],
-    "texto_retrieval": "Grupo cerámico Jama-Coaque atribuido como maternidad con adulto sedente y dos infantes."
+    "tags": [
+      "Jama-Coaque",
+      "maternidad",
+      "sedente",
+      "infantes",
+      "grupo"
+    ],
+    "texto_retrieval": "Grupo cerámico Jama-Coaque atribuido como maternidad con adulto sedente y dos infantes.",
+    "dimensiones": "12–15 cm de alto; 10–12 cm de ancho (aprox.)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Escultura de maternidad",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_032.jpg",
+      "miniatura": "corpus/images/jc_032.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "No determinados"
+    },
+    "fuente_verificable": {
+      "referencia": "Ficha técnica JOANA COAQUE",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 97442,
+        "sha256": "11b22495937aacb20e28074f4979a4550f87002d3c044877286a336326e8ad3c",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_040",
-    "image_path": "corpus/images/jc_040.jpg",
-    "thumbnail_path": "corpus/images/jc_040.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1267,16 +2339,19 @@
     "tecnica": "modelado",
     "procedencia": "Costa del Ecuador",
     "coleccion": "MAAC (según ficha; sin número de objeto)",
-    "referencia": "Ficha técnica JOANA COAQUE",
-    "titulo": "Figura tocando instrumento musical",
-    "dimensiones": "30 × 44,9 cm (según ficha)",
-    "numero_objeto": "",
-    "derechos": "Imagen con marca de agua Alamy; licencia no verificada",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "lineal", "mixto"],
-    "motivos": ["músico sedente", "instrumento de viento", "orejeras", "brazaletes"],
+    "formas_dominantes": [
+      "orgánico",
+      "lineal",
+      "mixto"
+    ],
+    "motivos": [
+      "músico sedente",
+      "instrumento de viento",
+      "orejeras",
+      "brazaletes"
+    ],
     "densidad_visual": "media",
     "peso_visual": "central",
     "tono_dominante": "negro",
@@ -1288,13 +2363,58 @@
     "variacion_sugerida": 32,
     "preset_ids": [],
     "notas_traduccion": "La función musical es visible; museo, fecha y dimensiones solo constan en la ficha y requieren fuente primaria.",
-    "tags": ["Jama-Coaque", "musico", "sedente", "instrumento_de_viento", "frontal"],
-    "texto_retrieval": "Figura sedente Jama-Coaque atribuida, tocando un instrumento de viento con ambas manos."
+    "tags": [
+      "Jama-Coaque",
+      "musico",
+      "sedente",
+      "instrumento_de_viento",
+      "frontal"
+    ],
+    "texto_retrieval": "Figura sedente Jama-Coaque atribuida, tocando un instrumento de viento con ambas manos.",
+    "dimensiones": "30 × 44,9 cm (según ficha)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Figura tocando instrumento musical",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_040.jpg",
+      "miniatura": "corpus/images/jc_040.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Imagen con marca de agua Alamy; licencia no verificada"
+    },
+    "fuente_verificable": {
+      "referencia": "Ficha técnica JOANA COAQUE",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 101545,
+        "sha256": "bb4795424795377c8eb16c9924411005e8074dfb52b9c672e71bf67bcc8cdf48",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_041",
-    "image_path": "corpus/images/jc_041.jpg",
-    "thumbnail_path": "corpus/images/jc_041.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "siglo V a. C.–siglo VI d. C.",
     "tipologia": "figurina",
@@ -1302,16 +2422,18 @@
     "tecnica": "modelado",
     "procedencia": "Ecuador",
     "coleccion": "The Metropolitan Museum of Art",
-    "referencia": "https://www.metmuseum.org/art/collection/search/314198",
-    "titulo": "Standing Hollow Ceramic Figure",
-    "dimensiones": "30,5 × 15,2 cm",
-    "numero_objeto": "1980.83.9",
-    "derechos": "Dominio público",
-    "verificacion": "verificada",
     "composicion": "axial",
     "simetria": "ninguna",
-    "formas_dominantes": ["orgánico", "mixto"],
-    "motivos": ["figura de pie", "tocado alto", "nariguera", "objeto lateral"],
+    "formas_dominantes": [
+      "orgánico",
+      "mixto"
+    ],
+    "motivos": [
+      "figura de pie",
+      "tocado alto",
+      "nariguera",
+      "objeto lateral"
+    ],
     "densidad_visual": "media",
     "peso_visual": "central",
     "tono_dominante": "blanco",
@@ -1323,30 +2445,85 @@
     "variacion_sugerida": 28,
     "preset_ids": [],
     "notas_traduccion": "Identificación, medidas y cronología verificadas en la ficha oficial del Met.",
-    "tags": ["Jama-Coaque", "Met", "figura_hueca", "tocado", "de_pie"],
-    "texto_retrieval": "Figura cerámica hueca Jama-Coaque de pie, con tocado alto y objeto lateral; Met 1980.83.9."
+    "tags": [
+      "Jama-Coaque",
+      "Met",
+      "figura_hueca",
+      "tocado",
+      "de_pie"
+    ],
+    "texto_retrieval": "Figura cerámica hueca Jama-Coaque de pie, con tocado alto y objeto lateral; Met 1980.83.9.",
+    "dimensiones": "30,5 × 15,2 cm",
+    "numero_objeto": "1980.83.9",
+    "version_datos": 2,
+    "nombre": "Standing Hollow Ceramic Figure",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_041.jpg",
+      "miniatura": "corpus/images/jc_041.jpg",
+      "condicion": "fotografia_objeto",
+      "credito": "The Metropolitan Museum of Art",
+      "derechos": "Dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.metmuseum.org/art/collection/search/314198",
+      "fecha_consulta": "2026-09-10"
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": {
+      "presetId": "figura",
+      "url": "/assets/models/jama-coaque/jc_041/jc_041.glb",
+      "condicion": "reinterpretacion",
+      "autor": "Carolina Cordova",
+      "nota_atribucion": null,
+      "correspondencia": "verificada",
+      "vinculado": true
+    },
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 73139,
+        "sha256": "d0f7a5df620be2f0a1012b775337d79bcc3f33020fb26f4427e9c8c49659e4bf",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": {
+        "disponible": true,
+        "bytes": 5675184,
+        "sha256": "31dc65163e822ce97ac896564b86b9347bdf1c66569d275328a1dea4f88e8e2e",
+        "carga_tecnica": "verificada",
+        "visualizacion_interfaz": "verificada",
+        "evidencia": "HTTP y GLTFLoader verificados en desarrollo/producción en el bloque de migración. Visualización y controles comprobados en la interfaz en los bloques 2 y 3 (2026-09-10); el bloqueo anterior del navegador quedó resuelto. Esta prueba acredita funcionamiento, no correspondencia patrimonial."
+      }
+    },
+    "estado_documental": "COMPLETA",
+    "estado_integracion": "COMPLETA",
+    "motivos_completitud": {
+      "documental": [],
+      "integracion": []
+    }
   },
   {
     "id": "jc_045",
-    "image_path": "corpus/images/jc_045.jpg",
-    "thumbnail_path": "corpus/images/jc_045.jpg",
     "cultura": "Tolita-Tumaco",
     "periodo": "500 a. C.–300 d. C.",
     "tipologia": "figurina",
     "material": "cerámica, oro y pigmento poscocción",
     "tecnica": "mixto",
-    "procedencia": "región Tolita-Tumaco",
+    "procedencia": "Colombia o Ecuador",
     "coleccion": "The Metropolitan Museum of Art",
-    "referencia": "https://www.metmuseum.org/art/collection/search/316449",
-    "titulo": "Bench Figure",
-    "dimensiones": "22,9 × 12,7 × 11,4 cm",
-    "numero_objeto": "1991.436.7a, b",
-    "derechos": "Dominio público",
-    "verificacion": "verificada",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "curvilíneo"],
-    "motivos": ["figura sedente", "banco", "nariguera", "orejeras"],
+    "formas_dominantes": [
+      "orgánico",
+      "curvilíneo"
+    ],
+    "motivos": [
+      "figura sedente",
+      "banco",
+      "nariguera",
+      "orejeras"
+    ],
     "densidad_visual": "baja",
     "peso_visual": "central",
     "tono_dominante": "rojo",
@@ -1358,13 +2535,66 @@
     "variacion_sugerida": 18,
     "preset_ids": [],
     "notas_traduccion": "La ficha estudiantil la llamó Jama-Coaque, pero el registro oficial del Met la identifica como Tolita-Tumaco.",
-    "tags": ["Tolita-Tumaco", "Met", "sedente", "banco", "oro"],
-    "texto_retrieval": "Bench Figure Tolita-Tumaco, cerámica con oro y pigmento rojo; Met 1991.436.7a,b."
+    "tags": [
+      "Tolita-Tumaco",
+      "Met",
+      "sedente",
+      "banco",
+      "oro"
+    ],
+    "texto_retrieval": "Bench Figure Tolita-Tumaco, cerámica con oro y pigmento rojo; Met 1991.436.7a,b.",
+    "dimensiones": "22,9 × 12,7 × 11,4 cm",
+    "numero_objeto": "1991.436.7a, b",
+    "version_datos": 2,
+    "nombre": "Bench Figure",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_045.jpg",
+      "miniatura": "corpus/images/jc_045.jpg",
+      "condicion": "fotografia_objeto",
+      "credito": "The Metropolitan Museum of Art",
+      "derechos": "Dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.metmuseum.org/art/collection/search/316449",
+      "fecha_consulta": "2026-09-10"
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": {
+      "presetId": "figura",
+      "url": "/assets/models/tolita-tumaco/jc_045/jc_045.glb",
+      "condicion": "reinterpretacion",
+      "autor": "Carolina Cordova",
+      "nota_atribucion": null,
+      "correspondencia": "verificada",
+      "vinculado": true
+    },
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 163513,
+        "sha256": "348e154538b006571eb55f771c71f9ca1a17f03c4710bc8906885d3165c5dec5",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": {
+        "disponible": true,
+        "bytes": 14379988,
+        "sha256": "7068be02f5ba523b43c9562c384675e756ea3c740782dd307a08eaab1272e02a",
+        "carga_tecnica": "verificada",
+        "visualizacion_interfaz": "verificada",
+        "evidencia": "HTTP y GLTFLoader verificados en desarrollo/producción en el bloque de migración. Visualización y controles comprobados en la interfaz en los bloques 2 y 3 (2026-09-10); el bloqueo anterior del navegador quedó resuelto. Esta prueba acredita funcionamiento, no correspondencia patrimonial."
+      }
+    },
+    "estado_documental": "COMPLETA",
+    "estado_integracion": "COMPLETA",
+    "motivos_completitud": {
+      "documental": [],
+      "integracion": []
+    }
   },
   {
     "id": "jc_046",
-    "image_path": "corpus/images/jc_046.jpg",
-    "thumbnail_path": "corpus/images/jc_046.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–1531 d. C. (registro fotográfico)",
     "tipologia": "figurina",
@@ -1372,16 +2602,18 @@
     "tecnica": "mixto",
     "procedencia": "Costa norte del Ecuador",
     "coleccion": "Colección privada; fotografía Getty Images",
-    "referencia": "https://www.gettyimages.com/detail/news-photo/pre-colombian-art-pre-incan-jama-coaque-culture-500-bc-news-photo/601100844",
-    "titulo": "Figurilla antropomorfa de pie",
-    "dimensiones": "36 × 16 cm",
-    "numero_objeto": "Getty Images 601100844",
-    "derechos": "Imagen con licencia editorial de Getty Images; no es dominio público",
-    "verificacion": "verificada",
     "composicion": "axial",
     "simetria": "ninguna",
-    "formas_dominantes": ["orgánico", "mixto"],
-    "motivos": ["figura de pie", "atuendo punteado", "recipiente", "objeto cilíndrico"],
+    "formas_dominantes": [
+      "orgánico",
+      "mixto"
+    ],
+    "motivos": [
+      "figura de pie",
+      "atuendo punteado",
+      "recipiente",
+      "objeto cilíndrico"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "central",
     "tono_dominante": "negro",
@@ -1393,13 +2625,57 @@
     "variacion_sugerida": 36,
     "preset_ids": [],
     "notas_traduccion": "Cultura, medidas e imagen coinciden con el registro Getty 601100844; la función ceremonial es interpretativa.",
-    "tags": ["Jama-Coaque", "de_pie", "atuendo", "recipiente", "Getty"],
-    "texto_retrieval": "Figurilla Jama-Coaque de pie con atuendo aplicado, recipiente y objeto cilíndrico; Getty 601100844."
+    "tags": [
+      "Jama-Coaque",
+      "de_pie",
+      "atuendo",
+      "recipiente",
+      "Getty"
+    ],
+    "texto_retrieval": "Figurilla Jama-Coaque de pie con atuendo aplicado, recipiente y objeto cilíndrico; Getty 601100844.",
+    "dimensiones": "36 × 16 cm",
+    "numero_objeto": "Getty Images 601100844",
+    "version_datos": 2,
+    "nombre": "Figurilla antropomorfa de pie",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_046.jpg",
+      "miniatura": "corpus/images/jc_046.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Imagen con licencia editorial de Getty Images; no es dominio público"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.gettyimages.com/detail/news-photo/pre-colombian-art-pre-incan-jama-coaque-culture-500-bc-news-photo/601100844",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 234782,
+        "sha256": "599758e47f1b4d08c2bb4a280b44b0fc0beeaeba4950e1cccb3ea264910fa7b0",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_050",
-    "image_path": "corpus/images/jc_050.jpg",
-    "thumbnail_path": "corpus/images/jc_050.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C.",
     "tipologia": "figurina",
@@ -1407,16 +2683,19 @@
     "tecnica": "mixto",
     "procedencia": "Costa del Ecuador",
     "coleccion": "Museo Antropológico y de Arte Contemporáneo (MAAC)",
-    "referencia": "https://remab.culturaypatrimonio.gob.ec/perfilrepositorio?hash=5c1b7b8f219a98e7558a9845edd58b21",
-    "titulo": "Alta sociedad",
-    "dimensiones": "30–35 cm de alto (según ficha)",
-    "numero_objeto": "GA-3-416-77",
-    "derechos": "Estado ecuatoriano",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["geométrico", "orgánico", "mixto"],
-    "motivos": ["figura sedente", "tocado", "orejeras", "objeto sobre el regazo"],
+    "formas_dominantes": [
+      "geométrico",
+      "orgánico",
+      "mixto"
+    ],
+    "motivos": [
+      "figura sedente",
+      "tocado",
+      "orejeras",
+      "objeto sobre el regazo"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "central",
     "tono_dominante": "tierra",
@@ -1428,13 +2707,58 @@
     "variacion_sugerida": 34,
     "preset_ids": [],
     "notas_traduccion": "Número de objeto y museo proceden de la ficha; el título funcional «Alta sociedad» no se toma como interpretación comprobada.",
-    "tags": ["Jama-Coaque", "MAAC", "sedente", "tocado", "ornamentos"],
-    "texto_retrieval": "Figura sedente Jama-Coaque con gran tocado y objeto rectangular segmentado; MAAC GA-3-416-77."
+    "tags": [
+      "Jama-Coaque",
+      "MAAC",
+      "sedente",
+      "tocado",
+      "ornamentos"
+    ],
+    "texto_retrieval": "Figura sedente Jama-Coaque con gran tocado y objeto rectangular segmentado; MAAC GA-3-416-77.",
+    "dimensiones": "30–35 cm de alto (según ficha)",
+    "numero_objeto": "GA-3-416-77",
+    "version_datos": 2,
+    "nombre": "Alta sociedad",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_050.jpg",
+      "miniatura": "corpus/images/jc_050.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Estado ecuatoriano"
+    },
+    "fuente_verificable": {
+      "referencia": "https://remab.culturaypatrimonio.gob.ec/perfilrepositorio?hash=5c1b7b8f219a98e7558a9845edd58b21",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 189446,
+        "sha256": "b7b184e0e41b956e91b0dbf6acce28adf2b29c822c12c206581b76402582b856",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_067",
-    "image_path": "corpus/images/jc_067.jpg",
-    "thumbnail_path": "corpus/images/jc_067.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "350 a. C.–1532 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1442,16 +2766,17 @@
     "tecnica": "mixto",
     "procedencia": "Costa del Ecuador",
     "coleccion": "Museo Antropológico y de Arte Contemporáneo (MAAC)",
-    "referencia": "Ficha técnica PPE de esculturas Jama-Coaque",
-    "titulo": "Hombre-pájaro o chamán en transformación",
-    "dimensiones": "Fragmento de 8–15 cm de largo (estimado en ficha)",
-    "numero_objeto": "AR-1-1216-79",
-    "derechos": "La ficha indica dominio público; condición pendiente de confirmar",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "geométrico"],
-    "motivos": ["figura antropomorfa", "alas", "pechera incisa"],
+    "formas_dominantes": [
+      "orgánico",
+      "geométrico"
+    ],
+    "motivos": [
+      "figura antropomorfa",
+      "alas",
+      "pechera incisa"
+    ],
     "densidad_visual": "media",
     "peso_visual": "uniforme",
     "tono_dominante": "tierra",
@@ -1463,13 +2788,58 @@
     "variacion_sugerida": 40,
     "preset_ids": [],
     "notas_traduccion": "La lectura de transformación chamánica procede de la ficha; la forma visible permite afirmar únicamente el carácter antropomorfo alado.",
-    "tags": ["Jama-Coaque", "MAAC", "antropomorfo", "alas", "fragmento"],
-    "texto_retrieval": "Fragmento Jama-Coaque antropomorfo con alas extendidas; MAAC AR-1-1216-79."
+    "tags": [
+      "Jama-Coaque",
+      "MAAC",
+      "antropomorfo",
+      "alas",
+      "fragmento"
+    ],
+    "texto_retrieval": "Fragmento Jama-Coaque antropomorfo con alas extendidas; MAAC AR-1-1216-79.",
+    "dimensiones": "Fragmento de 8–15 cm de largo (estimado en ficha)",
+    "numero_objeto": "AR-1-1216-79",
+    "version_datos": 2,
+    "nombre": "Hombre-pájaro o chamán en transformación",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_067.jpg",
+      "miniatura": "corpus/images/jc_067.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "La ficha indica dominio público; condición pendiente de confirmar"
+    },
+    "fuente_verificable": {
+      "referencia": "Ficha técnica PPE de esculturas Jama-Coaque",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 125948,
+        "sha256": "2d63ce4092c9cd53797ac0c8fb9ea5ac2f60d7de372e9822c144063285b95a0a",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_068",
-    "image_path": "corpus/images/jc_068.jpg",
-    "thumbnail_path": "corpus/images/jc_068.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "350 a. C.–1532 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1477,16 +2847,17 @@
     "tecnica": "modelado",
     "procedencia": "Costa del Ecuador",
     "coleccion": "Atribuida en la ficha al Museo Casa del Alabado",
-    "referencia": "https://www.galeriafcervera.com/producto/escultura-precolombina-jama-cuaque/",
-    "titulo": "Ser antropomorfo alado",
-    "dimensiones": "10–15 × 8–12 cm (estimado en ficha)",
-    "numero_objeto": "PC-359 (pendiente de confirmar)",
-    "derechos": "La ficha atribuye derechos al Ministerio de Cultura y Patrimonio del Ecuador",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "geométrico"],
-    "motivos": ["figura antropomorfa", "alas extendidas", "tocado"],
+    "formas_dominantes": [
+      "orgánico",
+      "geométrico"
+    ],
+    "motivos": [
+      "figura antropomorfa",
+      "alas extendidas",
+      "tocado"
+    ],
     "densidad_visual": "baja",
     "peso_visual": "uniforme",
     "tono_dominante": "tierra",
@@ -1498,13 +2869,58 @@
     "variacion_sugerida": 44,
     "preset_ids": [],
     "notas_traduccion": "La imagen es inequívocamente alada; número de objeto, museo y derechos necesitan confirmación en un catálogo primario.",
-    "tags": ["Jama-Coaque", "antropomorfo", "alas", "bilateral", "atribucion_parcial"],
-    "texto_retrieval": "Ser antropomorfo alado atribuido a Jama-Coaque, con alas trapezoidales extendidas."
+    "tags": [
+      "Jama-Coaque",
+      "antropomorfo",
+      "alas",
+      "bilateral",
+      "atribucion_parcial"
+    ],
+    "texto_retrieval": "Ser antropomorfo alado atribuido a Jama-Coaque, con alas trapezoidales extendidas.",
+    "dimensiones": "10–15 × 8–12 cm (estimado en ficha)",
+    "numero_objeto": "PC-359 (pendiente de confirmar)",
+    "version_datos": 2,
+    "nombre": "Ser antropomorfo alado",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_068.jpg",
+      "miniatura": "corpus/images/jc_068.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "La ficha atribuye derechos al Ministerio de Cultura y Patrimonio del Ecuador"
+    },
+    "fuente_verificable": {
+      "referencia": "https://www.galeriafcervera.com/producto/escultura-precolombina-jama-cuaque/",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 140735,
+        "sha256": "4b9f82233935f28d8d7819336966d0cba08146abbc55c42d01dbf01f1c92a202",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_069",
-    "image_path": "corpus/images/jc_069.jpg",
-    "thumbnail_path": "corpus/images/jc_069.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "500 a. C.–500 d. C.",
     "tipologia": "figurina",
@@ -1512,16 +2928,19 @@
     "tecnica": "mixto",
     "procedencia": "Ecuador",
     "coleccion": "Museo de América",
-    "referencia": "https://ceres.mcu.es/pages/Main",
-    "titulo": "Silbato antropomorfo",
-    "dimensiones": "9,60 × 8,90 cm",
-    "numero_objeto": "03611",
-    "derechos": "Consultar condiciones del Museo de América / CER.es",
-    "verificacion": "verificada",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "geométrico", "mixto"],
-    "motivos": ["figura agachada", "tocado rectangular", "animal en relieve", "orificio sonoro"],
+    "formas_dominantes": [
+      "orgánico",
+      "geométrico",
+      "mixto"
+    ],
+    "motivos": [
+      "figura agachada",
+      "tocado rectangular",
+      "animal en relieve",
+      "orificio sonoro"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "superior",
     "tono_dominante": "tierra",
@@ -1533,13 +2952,57 @@
     "variacion_sugerida": 30,
     "preset_ids": [],
     "notas_traduccion": "La imagen frontal del DOCX coincide con jc_069; los datos se conservan como registro Museo de América 03611.",
-    "tags": ["Jama-Coaque", "silbato", "Museo_de_America", "tocado", "animal"],
-    "texto_retrieval": "Silbato antropomorfo Jama-Coaque con figura agachada y tocado zoomorfo; Museo de América 03611."
+    "tags": [
+      "Jama-Coaque",
+      "silbato",
+      "Museo_de_America",
+      "tocado",
+      "animal"
+    ],
+    "texto_retrieval": "Silbato antropomorfo Jama-Coaque con figura agachada y tocado zoomorfo; Museo de América 03611.",
+    "dimensiones": "9,60 × 8,90 cm",
+    "numero_objeto": "03611",
+    "version_datos": 2,
+    "nombre": "Silbato antropomorfo",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_069.jpg",
+      "miniatura": "corpus/images/jc_069.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Consultar condiciones del Museo de América / CER.es"
+    },
+    "fuente_verificable": {
+      "referencia": "https://ceres.mcu.es/pages/Main",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "verificada",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 67444,
+        "sha256": "1d4c8d44b1e6b4c3f2a4d0d21429115e5f7d9be56e6fb8f5a11cac8c35692310",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_038",
-    "image_path": "corpus/images/jc_038.jpg",
-    "thumbnail_path": "corpus/images/jc_038.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "350 a. C.–1532 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1547,16 +3010,19 @@
     "tecnica": "mixto",
     "procedencia": "Costa del Ecuador",
     "coleccion": "Atribuida en la ficha al Museo Casa del Alabado",
-    "referencia": "Ficha «JAMA - COAQUE - Arte y cultura»; registro primario pendiente",
-    "titulo": "Figura femenina sentada con tocado zoomorfo",
-    "dimensiones": "40–45 cm de alto (aprox., según ficha)",
-    "numero_objeto": "",
-    "derechos": "No determinados",
-    "verificacion": "parcial",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "geométrico", "mixto"],
-    "motivos": ["figura sedente", "tocado", "orejeras", "objeto rectangular"],
+    "formas_dominantes": [
+      "orgánico",
+      "geométrico",
+      "mixto"
+    ],
+    "motivos": [
+      "figura sedente",
+      "tocado",
+      "orejeras",
+      "objeto rectangular"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "central",
     "tono_dominante": "tierra",
@@ -1568,13 +3034,58 @@
     "variacion_sugerida": 32,
     "preset_ids": [],
     "notas_traduccion": "La identificación cultural y las dimensiones proceden de la ficha; falta un número de objeto o enlace de catálogo que permita verificarlas.",
-    "tags": ["Jama-Coaque", "sedente", "tocado", "orejeras", "atribucion_parcial"],
-    "texto_retrieval": "Figura femenina sedente atribuida a Jama-Coaque, con tocado, orejeras y objeto rectangular sobre el regazo."
+    "tags": [
+      "Jama-Coaque",
+      "sedente",
+      "tocado",
+      "orejeras",
+      "atribucion_parcial"
+    ],
+    "texto_retrieval": "Figura femenina sedente atribuida a Jama-Coaque, con tocado, orejeras y objeto rectangular sobre el regazo.",
+    "dimensiones": "40–45 cm de alto (aprox., según ficha)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Figura femenina sentada con tocado zoomorfo",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_038.jpg",
+      "miniatura": "corpus/images/jc_038.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "No determinados"
+    },
+    "fuente_verificable": {
+      "referencia": "Ficha «JAMA - COAQUE - Arte y cultura»; registro primario pendiente",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 47841,
+        "sha256": "17db1a0a8adb608b480e04cf96721f557067046dba1597dca850b7d8837cf2ed",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_044",
-    "image_path": "corpus/images/jc_044.jpg",
-    "thumbnail_path": "corpus/images/jc_044.jpg",
     "cultura": "Jama-Coaque",
     "periodo": "200 a. C.–600 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1582,16 +3093,19 @@
     "tecnica": "modelado",
     "procedencia": "Costa del Ecuador",
     "coleccion": "",
-    "referencia": "Ficha «JAMA - COAQUE - Arte y cultura»; referencia genérica a PICRYL",
-    "titulo": "Pareja de figuras con tocado y recipientes",
-    "dimensiones": "20–25 cm cada figura (según ficha)",
-    "numero_objeto": "",
-    "derechos": "No determinados; verificar el registro original de las fotografías",
-    "verificacion": "parcial",
     "composicion": "distribuida",
     "simetria": "ninguna",
-    "formas_dominantes": ["orgánico", "geométrico", "mixto"],
-    "motivos": ["dos figuras", "tocados", "recipientes", "objetos rectangulares"],
+    "formas_dominantes": [
+      "orgánico",
+      "geométrico",
+      "mixto"
+    ],
+    "motivos": [
+      "dos figuras",
+      "tocados",
+      "recipientes",
+      "objetos rectangulares"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "uniforme",
     "tono_dominante": "negro",
@@ -1603,13 +3117,58 @@
     "variacion_sugerida": 40,
     "preset_ids": [],
     "notas_traduccion": "La ficha propone que son danzantes, músicos o guerreros; esas funciones no se presentan como hechos comprobados.",
-    "tags": ["Jama-Coaque", "pareja", "tocados", "recipientes", "atribucion_parcial"],
-    "texto_retrieval": "Pareja de figuras Jama-Coaque atribuidas, con tocados, recipientes y objetos rectangulares."
+    "tags": [
+      "Jama-Coaque",
+      "pareja",
+      "tocados",
+      "recipientes",
+      "atribucion_parcial"
+    ],
+    "texto_retrieval": "Pareja de figuras Jama-Coaque atribuidas, con tocados, recipientes y objetos rectangulares.",
+    "dimensiones": "20–25 cm cada figura (según ficha)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Pareja de figuras con tocado y recipientes",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_044.jpg",
+      "miniatura": "corpus/images/jc_044.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "No determinados; verificar el registro original de las fotografías"
+    },
+    "fuente_verificable": {
+      "referencia": "Ficha «JAMA - COAQUE - Arte y cultura»; referencia genérica a PICRYL",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "parcial",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 102068,
+        "sha256": "bb96090179ef5d1669bdd2d7787f25f0aad2012777d08bf2476705323f02ed82",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_055",
-    "image_path": "corpus/images/jc_055.jpg",
-    "thumbnail_path": "corpus/images/jc_055.jpg",
     "cultura": "Atribución Jama-Coaque (según ficha)",
     "periodo": "500 a. C.–500 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1617,16 +3176,19 @@
     "tecnica": "mixto",
     "procedencia": "",
     "coleccion": "CER.es / Colecciones en Red (registro específico no consignado)",
-    "referencia": "https://ceres.mcu.es/pages/Main",
-    "titulo": "Figura ceremonial con tocado alto",
-    "dimensiones": "11,8 × 8,5 cm (según ficha)",
-    "numero_objeto": "",
-    "derechos": "Consultar condiciones de CER.es",
-    "verificacion": "pendiente",
     "composicion": "axial",
     "simetria": "ninguna",
-    "formas_dominantes": ["orgánico", "curvilíneo", "mixto"],
-    "motivos": ["busto antropomorfo", "tocado alto", "collar", "brazo incompleto"],
+    "formas_dominantes": [
+      "orgánico",
+      "curvilíneo",
+      "mixto"
+    ],
+    "motivos": [
+      "busto antropomorfo",
+      "tocado alto",
+      "collar",
+      "brazo incompleto"
+    ],
     "densidad_visual": "media",
     "peso_visual": "central",
     "tono_dominante": "verde",
@@ -1638,13 +3200,59 @@
     "variacion_sugerida": 28,
     "preset_ids": [],
     "notas_traduccion": "No se encontró en la ficha un número de objeto que vincule la imagen con CER.es; cultura, material, fecha y medidas quedan pendientes.",
-    "tags": ["atribucion_pendiente", "busto", "tocado_alto", "fragmento", "CERes"],
-    "texto_retrieval": "Busto antropomorfo fragmentario con tocado alto; atribución Jama-Coaque pendiente de registro museográfico."
+    "tags": [
+      "atribucion_pendiente",
+      "busto",
+      "tocado_alto",
+      "fragmento",
+      "CERes"
+    ],
+    "texto_retrieval": "Busto antropomorfo fragmentario con tocado alto; atribución Jama-Coaque pendiente de registro museográfico.",
+    "dimensiones": "11,8 × 8,5 cm (según ficha)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Figura ceremonial con tocado alto",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_055.jpg",
+      "miniatura": "corpus/images/jc_055.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Consultar condiciones de CER.es"
+    },
+    "fuente_verificable": {
+      "referencia": "https://ceres.mcu.es/pages/Main",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 55377,
+        "sha256": "b8054d00a4c87054ccfd31a07d13d1ec322e67cadd9c736a9e996ccade9cc8c6",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta procedencia",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   },
   {
     "id": "jc_056",
-    "image_path": "corpus/images/jc_056.jpg",
-    "thumbnail_path": "corpus/images/jc_056.jpg",
     "cultura": "Atribución Jama-Coaque (según ficha)",
     "periodo": "500 a. C.–500 d. C. (según ficha)",
     "tipologia": "figurina",
@@ -1652,16 +3260,19 @@
     "tecnica": "mixto",
     "procedencia": "",
     "coleccion": "CER.es / Colecciones en Red (registro específico no consignado)",
-    "referencia": "https://ceres.mcu.es/pages/Main",
-    "titulo": "Figura antropomorfa con collar y tocado",
-    "dimensiones": "12 × 7 cm (según ficha)",
-    "numero_objeto": "",
-    "derechos": "Consultar condiciones de CER.es",
-    "verificacion": "pendiente",
     "composicion": "axial",
     "simetria": "bilateral",
-    "formas_dominantes": ["orgánico", "geométrico", "mixto"],
-    "motivos": ["figura antropomorfa", "tocado ornamentado", "orejeras", "collar"],
+    "formas_dominantes": [
+      "orgánico",
+      "geométrico",
+      "mixto"
+    ],
+    "motivos": [
+      "figura antropomorfa",
+      "tocado ornamentado",
+      "orejeras",
+      "collar"
+    ],
     "densidad_visual": "alta",
     "peso_visual": "superior",
     "tono_dominante": "verde",
@@ -1673,7 +3284,55 @@
     "variacion_sugerida": 34,
     "preset_ids": [],
     "notas_traduccion": "No se encontró en la ficha un número de objeto que permita confirmar la imagen en CER.es; los datos documentales quedan pendientes.",
-    "tags": ["atribucion_pendiente", "antropomorfo", "tocado", "collar", "CERes"],
-    "texto_retrieval": "Figura antropomorfa con tocado ornamentado, orejeras y collar; atribución Jama-Coaque pendiente."
+    "tags": [
+      "atribucion_pendiente",
+      "antropomorfo",
+      "tocado",
+      "collar",
+      "CERes"
+    ],
+    "texto_retrieval": "Figura antropomorfa con tocado ornamentado, orejeras y collar; atribución Jama-Coaque pendiente.",
+    "dimensiones": "12 × 7 cm (según ficha)",
+    "numero_objeto": "",
+    "version_datos": 2,
+    "nombre": "Figura antropomorfa con collar y tocado",
+    "imagen_fuente": {
+      "ruta": "corpus/images/jc_056.jpg",
+      "miniatura": "corpus/images/jc_056.jpg",
+      "condicion": null,
+      "credito": null,
+      "derechos": "Consultar condiciones de CER.es"
+    },
+    "fuente_verificable": {
+      "referencia": "https://ceres.mcu.es/pages/Main",
+      "fecha_consulta": null
+    },
+    "estado_verificacion": "pendiente",
+    "modelo_3d": null,
+    "modelos_descartados": [],
+    "contradicciones": [],
+    "datos_tecnicos": {
+      "imagen": {
+        "disponible": true,
+        "bytes": 58775,
+        "sha256": "a9227cf433c9b1ec8b28be2f58e140c1c7f0939d7be5017b854c3d6d572482e4",
+        "miniatura_disponible": true
+      },
+      "modelo_3d": null
+    },
+    "estado_documental": "INCOMPLETA",
+    "estado_integracion": "PENDIENTE",
+    "motivos_completitud": {
+      "documental": [
+        "Falta procedencia",
+        "Condición de imagen pendiente",
+        "Crédito de imagen pendiente",
+        "Fecha de consulta pendiente",
+        "Verificación documental pendiente"
+      ],
+      "integracion": [
+        "Sin GLB correspondiente"
+      ]
+    }
   }
 ]

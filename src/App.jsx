@@ -1,5 +1,6 @@
 import { Suspense, lazy, useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import entriesData from '../corpus/entries.json'
+import { siteView, navigateSite } from './lib/site-navigation.js'
 import { translateEntry as translateCorpusEntry } from './lib/corpus-translate.js'
 import PalmarModularSystem from './components/PalmarModularSystem.jsx'
 import {
@@ -7,6 +8,8 @@ import {
   sdfParamsToShaderControls,
   translate2DGrammarToSdfParams,
 } from './lib/sdf-grammar.js'
+
+const ArchiveApp = lazy(() => import('./ArchiveApp.jsx'))
 
 const ThreeSdfLab = lazy(() => import('./ThreeSdfLab.jsx'))
 
@@ -830,7 +833,7 @@ function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyl
 }
 
 // ─── Workbench styles ─────────────────────────────────────────────────────────
-const corpusImgSrc = e => `/corpus/images/${e.id}.${e.image_path?.split('.').pop() ?? 'jpeg'}`
+const corpusImgSrc = e => e.imagen_fuente?.ruta ? `/${e.imagen_fuente.ruta}` : undefined
 
 const Wb = {
   shell: {display:'flex',flexDirection:'column',height:'100vh',background:'var(--bg)',overflow:'hidden'},
@@ -1026,8 +1029,8 @@ const CORPUS_STRIP = [
   ['jc_005','jpeg'],['jc_006','jpeg'],['jc_007','jpeg'],['jc_008','jpeg'],
 ]
 
-function HomeView({ onEnter }) {
-  const NAV_LINKS = ['Laboratorio','Corpus','Explorar','Acerca']
+function HomeView({ onEnter, onLibrary }) {
+  const NAV_LINKS = ['Laboratorio','Corpus','Explorar','Acerca','Biblioteca']
   const T = { // token shortcuts
     bg: '#F5F2EE', surface: '#FFFFFF', border: '#E2DAD2',
     text: '#1E1510', mid: '#6B5E52', dim: '#A89880',
@@ -1059,7 +1062,7 @@ function HomeView({ onEnter }) {
         {/* Nav links */}
         <div style={{display:'flex', gap:36}}>
           {NAV_LINKS.map(l => (
-            <button key={l} onClick={l==='Laboratorio' ? onEnter : undefined} style={{
+            <button key={l} onClick={l==='Laboratorio' ? onEnter : l==='Biblioteca' ? onLibrary : undefined} style={{
               background:'none', border:'none', cursor:'pointer',
               fontFamily:mono, fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase',
               color: l==='Laboratorio' ? T.accent : T.mid,
@@ -1227,7 +1230,16 @@ function HomeView({ onEnter }) {
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const [view, setView] = useState('home')
+  const [view, setView] = useState(() => siteView(window.location))
+  useEffect(() => {
+    const update = () => setView(siteView(window.location))
+    window.addEventListener('hashchange', update)
+    window.addEventListener('popstate', update)
+    return () => { window.removeEventListener('hashchange', update); window.removeEventListener('popstate', update) }
+  }, [])
+  useEffect(() => {
+    if (view !== 'archive') document.title = `Ancestral Flux — ${{home:'Inicio',lab:'Laboratorio',volume:'Volumen 3D'}[view]}`
+  }, [view])
   const [volumeGrammar, setVolumeGrammar] = useState(DEFAULT_GRAMMAR)
   const [activeEntry, setActiveEntry] = useState(null)
 
@@ -1237,11 +1249,13 @@ export default function App() {
     setVolumeGrammar(translation.grammar)
   }, [])
 
-  if (view === 'home') return <HomeView onEnter={() => setView('lab')} />
+  if (view === 'archive') return <Suspense fallback={<p role="status">Cargando biblioteca…</p>}><ArchiveApp /></Suspense>
+  if (view === 'home') return <HomeView onEnter={() => navigateSite('lab')} onLibrary={() => navigateSite('archive')} />
   if (view === 'volume') return (
     <Suspense fallback={<div style={{height:'100vh',display:'grid',placeItems:'center',background:'#0b0806',color:'#ead6bc',fontFamily:"'Space Mono',monospace",letterSpacing:'0.14em',textTransform:'uppercase',fontSize:11}}>Cargando volumen</div>}>
       <ThreeSdfLab
-        onBack={() => setView('lab')}
+        onBack={() => navigateSite('lab')}
+        onLibrary={() => navigateSite('archive')}
         grammar={volumeGrammar}
         entries={entriesData}
         activeEntry={activeEntry}
@@ -1251,8 +1265,9 @@ export default function App() {
   )
   return (
     <LabView
-      onBack={() => setView('home')}
-      onVolume={() => setView('volume')}
+      onBack={() => navigateSite('home')}
+      onLibrary={() => navigateSite('archive')}
+      onVolume={() => navigateSite('volume')}
       onGrammarChange={setVolumeGrammar}
       activeEntry={activeEntry}
       onActiveEntryChange={setActiveEntry}
@@ -1260,7 +1275,7 @@ export default function App() {
   )
 }
 
-function LabView({ onBack, onVolume, onGrammarChange, activeEntry, onActiveEntryChange }) {
+function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, onActiveEntryChange }) {
   const initialTranslation = useMemo(
     () => activeEntry ? normalizeLabTranslation(translateCorpusEntry(activeEntry)) : null,
     [activeEntry],
@@ -1397,6 +1412,7 @@ function LabView({ onBack, onVolume, onGrammarChange, activeEntry, onActiveEntry
         </div>
 
         <div style={Wb.topRight}>
+          <button style={Wb.topBtn} onClick={onLibrary}>Biblioteca</button>
           <button style={Wb.topBtn} onClick={exportSVG}>SVG</button>
           <button style={Wb.topBtn} onClick={exportPNG}>PNG</button>
           <button style={Wb.topBtnPrimary} onClick={savePreset}>Guardar</button>

@@ -1603,7 +1603,7 @@ function ModelRepositoryPicker({ entries, activeId, onSelect, onClose }) {
                 background:active ? 'rgba(200,120,64,0.08)' : 'rgba(255,255,255,0.62)',
                 color:'var(--text)', cursor:'pointer', textAlign:'left',
               }}>
-                <img src={`/${entry.image_path}`} alt={entry.tipologia} style={{width:92, height:'100%', objectFit:'cover', display:'block'}}/>
+                <img src={`/${entry.imagen_fuente.ruta}`} alt={entry.tipologia} style={{width:92, height:'100%', objectFit:'cover', display:'block'}}/>
                 <span style={{padding:'12px 10px', minWidth:0, display:'flex', flexDirection:'column', gap:6, justifyContent:'center'}}>
                   <span style={{fontSize:8, letterSpacing:'0.16em', textTransform:'uppercase', color:active ? 'var(--accent)' : 'var(--text-dim)'}}>{entry.id}</span>
                   <span style={{fontSize:9, lineHeight:1.5, color:'var(--text-mid)'}}>{entry.tipologia}</span>
@@ -1619,7 +1619,7 @@ function ModelRepositoryPicker({ entries, activeId, onSelect, onClose }) {
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function ThreeSdfLab({ onBack, grammar, entries = [], activeEntry, onSelectEntry }) {
+export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], activeEntry, onSelectEntry }) {
   const mountRef    = useRef(null)
   const materialRef = useRef(null)
   const rendererRef = useRef(null)
@@ -2211,6 +2211,7 @@ export default function ThreeSdfLab({ onBack, grammar, entries = [], activeEntry
               {activeLabel ?? 'volumen · exploración libre'}
             </div>
           </div>
+          {onLibrary && <button onClick={onLibrary} style={{padding:'8px 12px',border:'1px solid var(--border)',background:'white',cursor:'pointer'}}>Biblioteca</button>}
         </header>
 
         <div style={{flex:1, minHeight:0, overflowY:'auto', overflowX:'hidden', padding:'14px 2px 28px', display:'flex', flexDirection:'column', gap:14, minWidth:0}}>
@@ -2222,7 +2223,7 @@ export default function ThreeSdfLab({ onBack, grammar, entries = [], activeEntry
                 <SectionHeader num="01" title="Pieza del repositorio" eyebrow="modelo 3D"/>
                 <div style={{display:'grid', gridTemplateColumns:'72px minmax(0, 1fr)', gap:12, alignItems:'center', marginBottom:12}}>
                   <img
-                    src={`/${sourceEntry.image_path}`}
+                    src={`/${sourceEntry.imagen_fuente.ruta}`}
                     alt={sourceEntry.tipologia}
                     style={{width:72, height:72, objectFit:'cover', display:'block', border:'1px solid var(--border)'}}
                   />
@@ -2232,6 +2233,14 @@ export default function ThreeSdfLab({ onBack, grammar, entries = [], activeEntry
                   </div>
                 </div>
                 <ActionBtn onClick={() => setModelPickerOpen(true)}>escoger otra pieza</ActionBtn>
+                {activeModel?.representation && (
+                  <p style={{fontSize:10, lineHeight:1.6, color:'var(--text-mid)', marginTop:10}}>
+                    {activeModel.representation}. Modelo interpretativo a partir de una imagen; no es un escaneo del objeto original.
+                  </p>
+                )}
+                {activeModel?.attributionNote && (
+                  <p style={{fontSize:10, lineHeight:1.6, color:'var(--text-mid)', marginTop:8}}>{activeModel.attributionNote}</p>
+                )}
               </section>
 
               <section style={panelCardStyle}>

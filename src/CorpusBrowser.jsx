@@ -31,7 +31,7 @@ function ResultCard({ entry: e, score: s, selected, onSelect }) {
 
       {/* Thumbnail */}
       <img
-        src={`/${e.image_path}`}
+        src={`/${e.imagen_fuente.ruta}`}
         alt={e.id}
         className="w-14 h-14 object-cover flex-shrink-0"
         style={{ background: '#111' }}
@@ -119,7 +119,7 @@ function EntryDetail({ entry: e, onApply }) {
       {/* Block A — Image + identity */}
       <div className="w-full h-72 overflow-hidden flex items-center justify-center" style={{ background: '#0d0d0d' }}>
         <img
-          src={`/${e.image_path}`}
+          src={`/${e.imagen_fuente.ruta}`}
           alt={e.id}
           className="w-full h-full object-contain"
           onError={ev => { ev.currentTarget.style.visibility = 'hidden' }}
@@ -142,7 +142,7 @@ function EntryDetail({ entry: e, onApply }) {
             onClick={() => onApply(translateEntry(e), {
               label     : e.tipologia,
               id        : e.id,
-              image_path: e.image_path,
+              image_path: e.imagen_fuente.ruta,
               sourceType: 'corpus-entry',
             })}
             className="text-[9px] tracking-[0.18em] uppercase px-4 py-2 transition-colors duration-150"
@@ -443,9 +443,9 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
                 </span>
 
                 {/* Thumbnail */}
-                {corpusEntry?.image_path && (
+                {corpusEntry?.imagen_fuente?.ruta && (
                   <img
-                    src={`/${corpusEntry.image_path}`}
+                    src={`/${corpusEntry.imagen_fuente.ruta}`}
                     alt={c.entryId}
                     className="w-9 h-9 object-cover flex-shrink-0"
                     style={{ background: '#111' }}
@@ -480,7 +480,7 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
                     onClick={ev => { ev.stopPropagation(); onApply(translateEntry(corpusEntry), {
                       label     : corpusEntry.tipologia,
                       id        : corpusEntry.id,
-                      image_path: corpusEntry.image_path,
+                      image_path: corpusEntry.imagen_fuente.ruta,
                       sourceType: 'corpus-entry',
                     }) }}
                     className="text-[9px] flex-shrink-0 px-2 py-1 transition-colors duration-100"
@@ -560,7 +560,7 @@ function QueryResultDetail({ profile, onApply, onQueryResult }) {
             onApply(profileToLabParams(profile), {
               label     : profile.metadata.label ?? profile.formalTraits?.composicion ?? profile.id,
               id        : profile.id,
-              image_path: srcEntry?.image_path ?? null,
+              image_path: srcEntry?.imagen_fuente?.ruta ?? null,
               sourceType: profile.metadata.generatedFrom,
             })
           }}

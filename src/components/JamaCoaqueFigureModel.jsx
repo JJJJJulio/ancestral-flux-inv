@@ -55,7 +55,9 @@ const DBG_HOT  = new THREE.Color(0.70, 0.08, 0.02)   // rojo terracota saturado:
 //   variación cromática → mat.color  lerp parchment → terracota (0–1)
 //   intensidad textura  → mat.bumpScale              0   → 0.10  (grano cerámico / poro visible)
 // ─────────────────────────────────────────────────────────────────────────────
-export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbControls }) {
+export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbControls, preserveMaterials = false, onLoad, onError, onProgress }) {
+  const callbacks = useRef({ onLoad, onError, onProgress })
+  callbacks.current = { onLoad, onError, onProgress }
   const mountRef    = useRef(null)
   const stateRef    = useRef(null)
   const glbCtrlsRef = useRef(glbControls)
@@ -66,7 +68,11 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
     const mount = mountRef.current
     if (!mount) return
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    let renderer
+    try { renderer = new THREE.WebGLRenderer({ antialias: true }) }
+    catch (error) { callbacks.current.onError?.(error); return }
+    const contextLost = event => { event.preventDefault(); callbacks.current.onError?.(new Error('WebGL context lost')) }
+    renderer.domElement.addEventListener('webglcontextlost', contextLost)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     renderer.domElement.style.cssText = 'width:100%;height:100%;display:block'
     renderer.setClearColor(0xf4ede4, 1)
@@ -76,7 +82,10 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
 
     const scene = new THREE.Scene()
     const pmrem = new THREE.PMREMGenerator(renderer)
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.50).texture
+    const room = new RoomEnvironment()
+    const environment = pmrem.fromScene(room, 0.50)
+    scene.environment = environment.texture
+    room.dispose()
     pmrem.dispose()
 
     const { width: rw, height: rh } = mount.getBoundingClientRect()
@@ -114,22 +123,39 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
     resize()
     window.addEventListener('resize', resize)
 
-    const bumpTexture = makeBumpTexture()
+    const bumpTexture = preserveMaterials ? null : makeBumpTexture()
     const state = { renderer, scene, camera, group, render, resize, meshMaterials: [], bumpTexture }
     stateRef.current = state
 
+    const observer = new ResizeObserver(resize)
+    observer.observe(mount)
+    const disposeModel = model => {
+      const textures = new Set()
+      model.traverse(child => {
+        if (!child.isMesh) return
+        child.geometry?.dispose()
+        for (const material of (Array.isArray(child.material) ? child.material : [child.material])) {
+          if (!material) continue
+          for (const value of Object.values(material)) if (value?.isTexture) textures.add(value)
+          material.dispose()
+        }
+      })
+      for (const texture of textures) { texture.source?.data?.close?.(); texture.dispose() }
+    }
     const loader = new GLTFLoader()
     loader.load(
       modelUrl,
       gltf => {
-        if (stateRef.current !== state) return
+        if (stateRef.current !== state) { disposeModel(gltf.scene); return }
         const model = gltf.scene
 
         // Fit model: largest dimension → 1.40 units
         const box    = new THREE.Box3().setFromObject(model)
         const size   = box.getSize(new THREE.Vector3())
         const center = box.getCenter(new THREE.Vector3())
-        const s      = 1.40 / Math.max(size.x, size.y, size.z)
+        const extent = Math.max(size.x, size.y, size.z)
+        if (!Number.isFinite(extent) || extent <= 0) { disposeModel(model); callbacks.current.onError?.(new Error('Empty model')); return }
+        const s      = 1.40 / extent
         model.scale.setScalar(s)
         model.position.set(-center.x * s, -center.y * s, -center.z * s)
 
@@ -147,7 +173,7 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
         const { bumpTexture } = stateRef.current
         const materials = []
         model.traverse(child => {
-          if (!child.isMesh) return
+          if (!child.isMesh || preserveMaterials) return
           const mat = new THREE.MeshStandardMaterial({
             color:             initColor,
             map:               child.material?.map ?? null,  // preserve albedo texture
@@ -186,25 +212,24 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
         }
 
         render()
+        callbacks.current.onLoad?.()
       },
-      undefined,
-      err => console.error(`[JC GLB] load error (${modelUrl}):`, err),
+      event => { if (stateRef.current === state) callbacks.current.onProgress?.(event.total ? Math.round(event.loaded / event.total * 100) : null) },
+      err => { if (stateRef.current === state) callbacks.current.onError?.(err); console.error(`[JC GLB] load error (${modelUrl}):`, err) },
     )
 
     return () => {
       window.removeEventListener('resize', resize)
-      group.traverse(child => {
-        if (!child.isMesh) return
-        child.geometry?.dispose()
-        const materials = Array.isArray(child.material) ? child.material : [child.material]
-        materials.forEach(material => material?.dispose())
-      })
-      bumpTexture.dispose()
+      observer.disconnect()
+      disposeModel(group)
+      bumpTexture?.dispose()
+      environment.dispose()
+      renderer.domElement.removeEventListener('webglcontextlost', contextLost)
       renderer.dispose()
       renderer.domElement.remove()
       if (stateRef.current === state) stateRef.current = null
     }
-  }, [modelUrl])
+  }, [modelUrl, preserveMaterials])
 
   // ── Group transform: orbit drag + glbControls offsets and scale ──────────────
   useEffect(() => {
@@ -224,7 +249,7 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
   // ── Material: todos los sliders de Superficie ────────────────────────────────
   useEffect(() => {
     const s = stateRef.current
-    if (!s?.meshMaterials.length) return
+    if (preserveMaterials || !s?.meshMaterials.length) return
     const gc = glbControls ?? {}
 
     let roughness, envMapInt, color, bumpScale
@@ -269,7 +294,7 @@ export default function JamaCoaqueFigureModel({ modelUrl, rotation, zoom, glbCon
     }
 
     s.render()
-  }, [glbControls])
+  }, [glbControls, preserveMaterials])
 
   // ── Camera distance: zoom slider ─────────────────────────────────────────────
   useEffect(() => {

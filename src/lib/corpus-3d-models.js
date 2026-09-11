@@ -1,22 +1,26 @@
-const FIGURE_MODEL_BASE = '/assets/models/jama-coaque/figura%20antropomorfa'
+import entries from '../../corpus/entries.json' with { type: 'json' }
 
-export const CORPUS_3D_MODELS = {
-  jc_001: {
-    presetId: 'figura',
-    url: `${FIGURE_MODEL_BASE}/jc_001_figura_antropomorfa_base_01.glb`,
-  },
-  jc_003: {
-    presetId: 'figura',
-    url: `${FIGURE_MODEL_BASE}/jc_003_figura_antropomorfa_base_03.glb`,
-  },
+// Compatibility projection, never a second model registry.
+function linkedModel(entry) {
+  const model = entry?.modelo_3d
+  if (!model?.vinculado || model.correspondencia !== 'verificada' || !model.url) return null
+  return {
+    id: entry.id,
+    url: model.url,
+    presetId: model.presetId,
+    representation: model.condicion === 'reinterpretacion'
+      ? `Reinterpretación digital${model.autor ? ` · ${model.autor}` : ''}`
+      : model.condicion === 'reconstruccion' ? 'Reconstrucción digital' : null,
+    attributionNote: model.nota_atribucion,
+  }
 }
+
+export const CORPUS_3D_MODELS = Object.fromEntries(entries.map(entry => [entry.id, linkedModel(entry)]).filter(([, model]) => model))
 
 export function getCorpus3DModel(entryId) {
-  if (!entryId) return null
-  const model = CORPUS_3D_MODELS[entryId]
-  return model ? { id: entryId, ...model } : null
+  return CORPUS_3D_MODELS[entryId] ?? null
 }
 
-export function getModeledCorpusEntries(entries) {
-  return entries.filter(entry => Boolean(CORPUS_3D_MODELS[entry.id]))
+export function getModeledCorpusEntries(corpusEntries) {
+  return corpusEntries.filter(entry => linkedModel(entry))
 }
