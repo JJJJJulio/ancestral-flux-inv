@@ -2036,20 +2036,20 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
       : null
 
   return (
-    <div style={{
+    <div className="af-volume-shell" style={{
       height:'100vh', width:'100vw', display:'grid', gridTemplateColumns:'minmax(0, 1fr) minmax(340px, 412px)',
-      background:'#f1ece5', fontFamily:"'Space Mono', monospace", overflow:'hidden',
-      '--bg':'#f1ece5',
-      '--surface':'rgba(255,255,255,0.82)',
-      '--surface-raised':'rgba(255,255,255,0.92)',
-      '--border':'#eadfd2',
-      '--border-strong':'#d6c7b7',
-      '--text':'#2d241d',
-      '--text-mid':'#8d7461',
-      '--text-dim':'#baa692',
-      '--accent':'#c87840',
+      background:'#F3F0E9', fontFamily:"'Space Mono', monospace", overflow:'hidden',
+      '--bg':'#F3F0E9',
+      '--surface':'#FBFAF7',
+      '--surface-raised':'#EFEAE2',
+      '--border':'#D7D2C9',
+      '--border-strong':'#B8B0A4',
+      '--text':'#171614',
+      '--text-mid':'#55524D',
+      '--text-dim':'#8B867E',
+      '--accent':'#A85E35',
     }}>
-      <main
+      <main className="af-volume-stage"
         onPointerDown={onPointerDown} onPointerMove={onPointerMove}
         onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
         style={{
@@ -2079,7 +2079,7 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
             />
           </div>
         )}
-        <div style={{
+        <div className="af-volume-topbar" style={{
           position:'absolute', inset:0, pointerEvents:'none',
           background:'radial-gradient(circle at 50% 40%, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 48%, rgba(218,206,192,0.18) 72%, rgba(228,218,206,0.42) 100%)',
         }}/>
@@ -2101,7 +2101,7 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
           position:'absolute', top:28, left:32, right:28, display:'flex', alignItems:'center', justifyContent:'space-between', gap:16,
           minWidth:0,
         }}>
-          <div style={{
+          <div className="af-volume-identity" style={{
             display:'flex', alignItems:'center', gap:14,
             padding:'14px 18px', borderRadius:18, border:'1px solid var(--border)',
             background:'rgba(255,255,255,0.74)', backdropFilter:'blur(20px)', boxShadow:'0 12px 28px rgba(136, 112, 88, 0.10)',
@@ -2114,7 +2114,7 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
               </div>
             </div>
           </div>
-          <button onClick={onBack} style={{
+          <button className="af-volume-back" onClick={onBack} style={{
             padding:'14px 18px', borderRadius:16, border:'1px solid var(--border)', flexShrink:0,
             background:'rgba(255,255,255,0.74)', backdropFilter:'blur(20px)', boxShadow:'0 12px 28px rgba(136, 112, 88, 0.10)',
             color:'var(--text-mid)', fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase', cursor:'pointer',
@@ -2123,7 +2123,7 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
         </div>
 
         {/* ── Tipología Jama-Coaque selector ────────────────────────────── */}
-        <div data-no-drag style={{
+        <div className="af-volume-typology" data-no-drag style={{
           position:'absolute', bottom:30, left:'50%', transform:'translateX(-50%)',
           display:'flex', alignItems:'center', gap:6, padding:'8px 12px', borderRadius:12,
           background:'rgba(18,12,8,0.78)', backdropFilter:'blur(14px)',
@@ -2159,7 +2159,7 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
         <div style={{
           position:'absolute', left:38, bottom:54, display:'flex', flexDirection:'column', gap:16, width:260,
         }}>
-          <div style={{
+          <div className="af-volume-help" style={{
             border:'1px solid var(--border)', borderRadius:18, background:'rgba(255,255,255,0.76)',
             boxShadow:'0 14px 34px rgba(120, 96, 72, 0.10)', backdropFilter:'blur(18px)', padding:'16px 18px',
           }}>
@@ -2173,7 +2173,7 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
         }}>
           <span style={{minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>SDF · base → cuerpo → cuello → corona · twist · bend · cavidades</span>
           <span ref={renderMsElRef} style={{flexShrink:0, color:'rgba(141,116,97,0.55)', fontVariantNumeric:'tabular-nums'}}>—</span>
-          <div
+          <div className="af-volume-zoom"
             onPointerDown={e => e.stopPropagation()}
             style={{
               display:'flex', alignItems:'center', gap:0,
@@ -2188,12 +2188,12 @@ export default function ThreeSdfLab({ onBack, onLibrary, grammar, entries = [], 
         </div>
       </main>
 
-      <aside style={{
+      <aside className="af-volume-panel" style={{
         borderLeft:'1px solid var(--border)', background:'linear-gradient(180deg, #f7f2ec, #f2ece5)',
         display:'flex', flexDirection:'column', overflow:'hidden', color:'var(--text)', padding:'18px 18px 0',
         minWidth:0, boxSizing:'border-box',
       }}>
-        <header style={{
+        <header className="af-volume-header" style={{
           padding:'16px 18px', border:'1px solid var(--border)', borderRadius:22,
           display:'flex', alignItems:'flex-start', justifyContent:'space-between', flexShrink:0,
           background:'rgba(255,255,255,0.78)', boxShadow:'0 14px 34px rgba(120, 96, 72, 0.10)', backdropFilter:'blur(20px)',
@@ -2487,10 +2487,9 @@ const zoomBtnStyle = {
 
 const panelCardStyle = {
   border:'1px solid var(--border)',
-  borderRadius:22,
-  background:'rgba(255,255,255,0.78)',
-  boxShadow:'0 14px 34px rgba(120, 96, 72, 0.10)',
-  backdropFilter:'blur(20px)',
+  borderRadius:2,
+  background:'var(--surface)',
+  boxShadow:'none',
   padding:'18px 18px 16px',
   minWidth:0,
   boxSizing:'border-box',

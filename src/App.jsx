@@ -47,6 +47,44 @@ const PALETAS = {
     dot: '#569068', bright: '#76b088',
     echo: '#386850', grid: '#447060',
   },
+  monocromo: {
+    label: 'Monocromo',
+    swatch: ['#e8e3da', '#8a857d', '#24221f'],
+    bg: '#11100f', surface: '#191816',
+    dim: '#34312d', mid: '#77716a',
+    dot: '#bcb5aa', bright: '#eee9df',
+    echo: '#918a80', grid: '#aaa298',
+  },
+  inversion: {
+    label: 'Inversión',
+    swatch: ['#181612', '#9b704e', '#eee7da'],
+    bg: '#eee7da', surface: '#d8cdbd',
+    dim: '#bd9a78', mid: '#795238',
+    dot: '#3a281e', bright: '#15120f',
+    echo: '#5e4332', grid: '#6d5848',
+  },
+}
+
+const MATERIALS = [
+  {value:'mate',label:'Mate'}, {value:'ink',label:'Tinta / impresión'},
+  {value:'paper',label:'Papel'}, {value:'ceramic',label:'Cerámica'},
+  {value:'metal',label:'Metálico'}, {value:'translucent',label:'Translúcido'},
+  {value:'granular',label:'Granular'}, {value:'wireframe',label:'Wireframe'},
+]
+
+const ENVIRONMENTS = [
+  {value:'auto',label:'Según paleta'}, {value:'charcoal',label:'Carbón'},
+  {value:'ivory',label:'Marfil'}, {value:'stone',label:'Piedra clara'},
+  {value:'neutral',label:'Neutro medio'}, {value:'inverted',label:'Invertido'},
+  {value:'gradient',label:'Gradiente sutil'},
+]
+
+function materialEnvironment(pal, environment) {
+  const light = environment==='ivory'||environment==='stone'||environment==='inverted'||pal===PALETAS.inversion
+  const backgrounds={charcoal:'#0a0908',ivory:'#f2ede3',stone:'#cbc3b5',neutral:'#77736d',inverted:pal.bright,gradient:pal.bg,auto:pal.bg}
+  const bg=backgrounds[environment]??pal.bg
+  if(!light) return {...pal,bg,environment,light:false}
+  return {...pal,bg,environment,light:true,surface:pal.dim,dim:pal.mid,mid:pal.dot,dot:pal.echo,bright:'#171411',grid:'#3c352e'}
 }
 
 const FORMAS = ['Retícula', 'Radial', 'Orgánico', 'Espiral']
@@ -182,6 +220,356 @@ function EchoLayer({points, pal, mouse}) {
   })}</g>
 }
 
+function CompositionDepthLayer({pal, grammar=DEFAULT_GRAMMAR, mouse, gradientId}) {
+  const regime = grammar.compositionRegime ?? 'axial'
+  const mx = mouse ? (mouse.x-CX)/CX : 0
+  const my = mouse ? (mouse.y-CY)/CY : 0
+  const opening = 1 + Math.abs(mx)*.07 + Math.abs(my)*.035
+  const centers = regime === 'clustered'
+    ? [[CX-W*.20,CY-H*.14,116,82],[CX+W*.18,CY+H*.12,132,92],[CX,CY+H*.05,78,60]]
+    : [[CX,CY,regime === 'axial' ? 154 : 176,regime === 'axial' ? 178 : 136]]
+  return <g style={{transform:`translate(${mx*9}px,${my*6}px) scale(${opening})`,transformOrigin:`${CX}px ${CY}px`,transition:mouse?T_ACTIVE:T_RELEASE}}>
+    {centers.map(([x,y,rx,ry],i) => <ellipse key={`mass-${i}`} cx={x} cy={y} rx={rx} ry={ry} fill={`url(#${gradientId})`} opacity={i===0?.72:.48}/>) }
+    {regime === 'axial' && <g stroke={pal.mid} fill="none">
+      <line x1={CX} y1={54} x2={CX} y2={366} strokeWidth="1.15" strokeOpacity=".34"/>
+      {[112,154,210,266,310].map((y,i) => <line key={y} x1={CX-(112-i*9)} y1={y} x2={CX+(112-i*9)} y2={y} strokeWidth={i===2?1:.5} strokeOpacity={i===2?.30:.14}/>) }
+    </g>}
+    {regime === 'radial' && <g fill="none" stroke={pal.mid}>
+      {[66,110,156].map((r,i) => <ellipse key={r} cx={CX} cy={CY} rx={r*1.12} ry={r*.76} strokeWidth={i===1?1:.55} strokeOpacity={.18+i*.05}/>) }
+      {Array.from({length:12},(_,i) => { const a=i/12*Math.PI*2; return <line key={i} x1={CX+Math.cos(a)*38} y1={CY+Math.sin(a)*28} x2={CX+Math.cos(a)*176} y2={CY+Math.sin(a)*132} strokeWidth=".45" strokeOpacity={i%3===0?.24:.10}/> })}
+    </g>}
+    {regime === 'banded' && <g>
+      {[76,140,214,292].map((y,i) => <rect key={y} x={64+(i%2)*32} y={y} width={472-(i%2)*64} height={i%2?26:38} fill={pal.dim} fillOpacity={i%2?.13:.20}/>) }
+    </g>}
+    {regime === 'clustered' && <g fill="none" stroke={pal.mid}>
+      {centers.map(([x,y,rx,ry],i) => <ellipse key={`cluster-${i}`} cx={x} cy={y} rx={rx*.78} ry={ry*.72} strokeWidth={i===1?1:.65} strokeOpacity={i===1?.30:.19}/>) }
+    </g>}
+  </g>
+}
+
+function SourceContourLayer({points, pal, mouse}) {
+  const contours = useMemo(() => {
+    const groups = new Map()
+    points.forEach(p => {
+      const key = p.levelIndex ?? 0
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push(p)
+    })
+    return [...groups.values()]
+      .map(group => group.sort((a,b) => (a.sequenceIndex ?? a.angle ?? 0) - (b.sequenceIndex ?? b.angle ?? 0)))
+      .filter(group => group.length >= 5)
+  }, [points])
+  const mx = mouse ? (mouse.x-CX)/CX : 0
+  const my = mouse ? (mouse.y-CY)/CY : 0
+  return <g style={{transform:`translate(${mx*-5}px,${my*-4}px)`,transition:mouse?T_ACTIVE:T_RELEASE}}>
+    {contours.map((group,i) => {
+      let previous = null
+      const d = group.map(p => {
+        const connected = previous && Math.hypot(p.cx-previous.cx,p.cy-previous.cy) < 58
+        previous = p
+        return `${connected?'L':'M'}${p.cx.toFixed(1)} ${p.cy.toFixed(1)}`
+      }).join(' ')
+      return <path key={`contour-${i}`} d={d} fill="none"
+        stroke={i%3===0?pal.dot:pal.mid} strokeWidth={i%3===0?.9:.45} strokeOpacity={Math.max(.07,.22-i*.015)}/>
+    })}
+  </g>
+}
+
+const SOURCE_ANALYSIS_CACHE = new Map()
+
+function percentile(values, ratio) {
+  if (!values.length) return 0
+  const sorted = [...values].sort((a,b) => a-b)
+  return sorted[Math.min(sorted.length-1, Math.floor((sorted.length-1)*ratio))]
+}
+
+function otsuThreshold(values) {
+  const histogram = new Uint32Array(256)
+  values.forEach(value => histogram[Math.max(0, Math.min(255, Math.round(value))) ]++)
+  let total=values.length, sum=0
+  for (let i=0;i<256;i++) sum += i*histogram[i]
+  let sumBackground=0, weightBackground=0, bestVariance=-1, threshold=28
+  for (let i=0;i<256;i++) {
+    weightBackground += histogram[i]
+    if (!weightBackground) continue
+    const weightForeground = total-weightBackground
+    if (!weightForeground) break
+    sumBackground += i*histogram[i]
+    const meanBackground=sumBackground/weightBackground
+    const meanForeground=(sum-sumBackground)/weightForeground
+    const variance=weightBackground*weightForeground*(meanBackground-meanForeground)**2
+    if (variance>bestVariance) { bestVariance=variance; threshold=i }
+  }
+  return threshold
+}
+
+function morphology(mask, width, height, mode) {
+  const result = new Uint8Array(mask.length)
+  for (let y=1;y<height-1;y++) for (let x=1;x<width-1;x++) {
+    let count=0
+    for (let oy=-1;oy<=1;oy++) for (let ox=-1;ox<=1;ox++) count += mask[(y+oy)*width+x+ox]
+    result[y*width+x] = mode==='dilate' ? Number(count>1) : Number(count>5)
+  }
+  return result
+}
+
+function keepSubjectComponents(mask, width, height) {
+  const seen = new Uint8Array(mask.length), components=[]
+  const neighbours=[-1,1,-width,width,-width-1,-width+1,width-1,width+1]
+  for (let start=0;start<mask.length;start++) {
+    if (!mask[start] || seen[start]) continue
+    const queue=[start], pixels=[]; seen[start]=1
+    while (queue.length) {
+      const p=queue.pop(); pixels.push(p)
+      const x=p%width
+      for (const offset of neighbours) {
+        const next=p+offset
+        if (next<0 || next>=mask.length || seen[next] || !mask[next]) continue
+        const nx=next%width
+        if (Math.abs(nx-x)>1) continue
+        seen[next]=1; queue.push(next)
+      }
+    }
+    components.push(pixels)
+  }
+  const meaningful=components.filter(part=>{
+    let minX=width,minY=height,maxX=0,maxY=0
+    part.forEach(p=>{const x=p%width,y=Math.floor(p/width);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)})
+    const partWidth=maxX-minX+1,partHeight=maxY-minY+1,aspect=Math.max(partWidth/partHeight,partHeight/partWidth)
+    return !(aspect>9 && Math.min(partWidth,partHeight)<18)
+  })
+  const ranked=(meaningful.length?meaningful:components).sort((a,b)=>b.length-a.length)
+  const largest=ranked[0] ?? [], kept=new Uint8Array(mask.length)
+  const minSize=Math.max(10,largest.length*.018)
+  ranked.filter((part,i)=>i===0 || part.length>=minSize).slice(0,12).forEach(part=>part.forEach(p=>{kept[p]=1}))
+  return kept
+}
+
+function fillEnclosedHoles(mask,width,height) {
+  const outside=new Uint8Array(mask.length), queue=[]
+  const add=index=>{if(index>=0&&index<mask.length&&!mask[index]&&!outside[index]){outside[index]=1;queue.push(index)}}
+  for(let x=0;x<width;x++){add(x);add((height-1)*width+x)}
+  for(let y=0;y<height;y++){add(y*width);add(y*width+width-1)}
+  while(queue.length){const p=queue.pop(),x=p%width,y=Math.floor(p/width);if(x>0)add(p-1);if(x<width-1)add(p+1);if(y>0)add(p-width);if(y<height-1)add(p+width)}
+  const filled=new Uint8Array(mask.length)
+  for(let i=0;i<mask.length;i++) filled[i]=Number(mask[i]||!outside[i])
+  return filled
+}
+
+function maskDataUrl(mask, width, height, alphaValues=null) {
+  const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height
+  const ctx=canvas.getContext('2d'), image=ctx.createImageData(width,height)
+  for (let i=0;i<mask.length;i++) if (mask[i]) {
+    const alpha=alphaValues ? alphaValues[i] : 255
+    image.data[i*4]=255; image.data[i*4+1]=255; image.data[i*4+2]=255; image.data[i*4+3]=alpha
+  }
+  ctx.putImageData(image,0,0)
+  return canvas.toDataURL('image/png')
+}
+
+function analyzeSourceImage(sourceImage) {
+  if (SOURCE_ANALYSIS_CACHE.has(sourceImage)) return SOURCE_ANALYSIS_CACHE.get(sourceImage)
+  const task = new Promise((resolve,reject) => {
+    const image=new Image()
+    image.onload=() => {
+      const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H
+      const ctx=canvas.getContext('2d',{willReadFrequently:true})
+      const marginX=38, marginY=20
+      const scale=Math.min((W-marginX*2)/image.naturalWidth,(H-marginY*2)/image.naturalHeight)
+      const drawWidth=image.naturalWidth*scale, drawHeight=image.naturalHeight*scale
+      const drawX=(W-drawWidth)/2, drawY=(H-drawHeight)/2
+      ctx.drawImage(image,drawX,drawY,drawWidth,drawHeight)
+      const {data}=ctx.getImageData(0,0,W,H)
+      const samples=[]
+      const sx0=Math.floor(drawX), sy0=Math.floor(drawY), sx1=Math.ceil(drawX+drawWidth)-1, sy1=Math.ceil(drawY+drawHeight)-1
+      for (let x=sx0;x<=sx1;x+=3) for (const y of [sy0,Math.min(sy1,sy0+2),Math.max(sy0,sy1-2),sy1]) samples.push([data[(y*W+x)*4],data[(y*W+x)*4+1],data[(y*W+x)*4+2]])
+      for (let y=sy0;y<=sy1;y+=3) for (const x of [sx0,Math.min(sx1,sx0+2),Math.max(sx0,sx1-2),sx1]) samples.push([data[(y*W+x)*4],data[(y*W+x)*4+1],data[(y*W+x)*4+2]])
+      const bg=[0,1,2].map(channel=>percentile(samples.map(sample=>sample[channel]),.5))
+      const distances=[], distanceMap=new Float32Array(W*H), luminance=new Float32Array(W*H)
+      for (let y=sy0;y<=sy1;y++) for (let x=sx0;x<=sx1;x++) {
+        const i=y*W+x, p=i*4, dr=data[p]-bg[0], dg=data[p+1]-bg[1], db=data[p+2]-bg[2]
+        const distance=Math.sqrt(dr*dr+dg*dg+db*db)/1.72
+        distanceMap[i]=distance; luminance[i]=data[p]*.2126+data[p+1]*.7152+data[p+2]*.0722; distances.push(distance)
+      }
+      const threshold=Math.max(14,Math.min(76,otsuThreshold(distances)*.86))
+      let subject=new Uint8Array(W*H)
+      for (let y=sy0;y<=sy1;y++) for (let x=sx0;x<=sx1;x++) { const i=y*W+x; subject[i]=Number(distanceMap[i]>threshold) }
+      subject=morphology(morphology(subject,W,H,'dilate'),W,H,'erode')
+      subject=keepSubjectComponents(subject,W,H)
+      let mass=subject
+      for (let pass=0;pass<5;pass++) mass=morphology(mass,W,H,'dilate')
+      for (let pass=0;pass<5;pass++) mass=morphology(mass,W,H,'erode')
+      mass=keepSubjectComponents(mass,W,H)
+      mass=fillEnclosedHoles(mass,W,H)
+      const points=[]
+      for (let i=0;i<mass.length;i++) if (mass[i]) points.push(i)
+      if (!points.length) { reject(new Error('No se pudo separar la pieza')); return }
+      let minX=W,minY=H,maxX=0,maxY=0,sumX=0,sumY=0
+      points.forEach(i=>{const x=i%W,y=Math.floor(i/W);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);sumX+=x;sumY+=y})
+      const centroid={x:sumX/points.length,y:sumY/points.length}
+      const gradients=[]
+      const gradientMap=new Float32Array(W*H), boundary=new Uint8Array(W*H)
+      for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) {
+        const i=y*W+x
+        if (!mass[i]) continue
+        const gx=luminance[i+1]-luminance[i-1], gy=luminance[i+W]-luminance[i-W]
+        const gradient=Math.hypot(gx,gy); gradientMap[i]=gradient; gradients.push(gradient)
+        if (!mass[i-1] || !mass[i+1] || !mass[i-W] || !mass[i+W]) boundary[i]=1
+      }
+      const edgeThreshold=Math.max(10,percentile(gradients,.66)), detailThreshold=Math.max(18,percentile(gradients,.82))
+      const edges=new Uint8Array(W*H), details=new Uint8Array(W*H), detailAlpha=new Uint8Array(W*H)
+      for (let i=0;i<mass.length;i++) if (mass[i]) {
+        edges[i]=Number(boundary[i] || gradientMap[i]>edgeThreshold)
+        details[i]=Number(subject[i] && gradientMap[i]>detailThreshold)
+        detailAlpha[i]=Math.round(120+135*Math.min(1,gradientMap[i]/Math.max(detailThreshold*2,1)))
+      }
+      const axis=[]
+      for (let step=0;step<9;step++) {
+        const y=Math.round(minY+(maxY-minY)*(step+.5)/9), band=Math.max(2,Math.round((maxY-minY)/45)); let totalX=0,count=0
+        for (let yy=Math.max(minY,y-band);yy<=Math.min(maxY,y+band);yy++) for (let x=minX;x<=maxX;x++) if(mass[yy*W+x]) {totalX+=x;count++}
+        if (count) axis.push({x:totalX/count,y})
+      }
+      const rowDensity=[]
+      for (let y=minY;y<=maxY;y++) {let occupancy=0,detail=0;for(let x=minX;x<=maxX;x++){const i=y*W+x;occupancy+=mass[i];detail+=details[i]}rowDensity.push({y,score:occupancy+detail*2})}
+      const zones=[.28,.55,.78].map(ratio=>{
+        const target=minY+(maxY-minY)*ratio, window=Math.max(5,(maxY-minY)*.10)
+        return rowDensity.filter(row=>Math.abs(row.y-target)<=window).sort((a,b)=>a.score-b.score)[0]?.y ?? target
+      })
+      let signature=2166136261
+      for (let i=0;i<mass.length;i+=17) {signature^=mass[i]+Math.round(distanceMap[i]); signature=Math.imul(signature,16777619)}
+      resolve({subjectUrl:maskDataUrl(mass,W,H),edgeUrl:maskDataUrl(edges,W,H),detailUrl:maskDataUrl(details,W,H,detailAlpha),bbox:{x:minX,y:minY,width:maxX-minX,height:maxY-minY},centroid,axis,zones,signature:signature>>>0})
+    }
+    image.onerror=()=>reject(new Error('No se pudo cargar la imagen fuente'))
+    image.src=sourceImage
+  })
+  SOURCE_ANALYSIS_CACHE.set(sourceImage,task)
+  return task
+}
+
+function SourceDrivenPieceLayer({sourceImage,pal,densidad,variacion,forma,moduleFamily,connectionStyle,mouse,idBase,material='mate',behavior='none'}) {
+  const [analysis,setAnalysis]=useState(null), [analysisError,setAnalysisError]=useState(false)
+  useEffect(()=>{
+    let active=true; setAnalysis(null); setAnalysisError(false)
+    analyzeSourceImage(sourceImage).then(result=>{if(active)setAnalysis(result)}).catch(()=>{if(active)setAnalysisError(true)})
+    return()=>{active=false}
+  },[sourceImage])
+  if (analysisError) return <text x={CX} y={CY} textAnchor="middle" fill={pal.mid} fontSize="10">Error al interpretar la imagen fuente</text>
+  if (!analysis) return <text x={CX} y={CY} textAnchor="middle" fill={pal.mid} fontSize="10">Analizando pieza…</text>
+  const detail=clamp01(variacion/100), spacing=Math.max(7,27-densidad*1.75)
+  const mx=mouse?(mouse.x-CX)/CX:0, my=mouse?(mouse.y-CY)/CY:0
+  const subjectId=`${idBase}-source-subject`, edgeId=`${idBase}-source-edges`, detailId=`${idBase}-source-details`, patternId=`${idBase}-source-pattern`
+  const {bbox,centroid,axis,zones,signature}=analysis
+  const materialProfile={
+    mate:{base:.78,pattern:.34,detail:.56,edge:.70,grain:0}, ink:{base:.18,pattern:.48,detail:.78,edge:.94,grain:.12},
+    paper:{base:.64,pattern:.42,detail:.54,edge:.76,grain:.20}, ceramic:{base:.82,pattern:.28,detail:.48,edge:.72,grain:.16},
+    metal:{base:.72,pattern:.24,detail:.62,edge:.94,grain:.08}, translucent:{base:.22,pattern:.30,detail:.42,edge:.78,grain:0},
+    granular:{base:.34,pattern:.72,detail:.82,edge:.68,grain:.42}, wireframe:{base:.06,pattern:.16,detail:.46,edge:1,grain:0},
+  }[material]??{base:.78,pattern:.34,detail:.56,edge:.70,grain:0}
+  const angle=((signature%37)-18)+(forma==='Orgánico'?detail*16:forma==='Retícula'?-detail*10:detail*4)
+  const axisPath=axis.map((point,index)=>`${index?'L':'M'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')
+  const effectiveModule=material==='granular'?'point':material==='ink'?'line':material==='paper'?'fragment':material==='wireframe'?'contour':moduleFamily
+  const motif=effectiveModule==='point'
+    ? <><circle cx={spacing*.28} cy={spacing*.34} r={Math.max(1,spacing*.10)} fill={pal.bright}/><circle cx={spacing*.72} cy={spacing*.68} r={Math.max(.7,spacing*.055)} fill={pal.dot}/></>
+    : effectiveModule==='line'
+      ? <path d={`M1 ${spacing*.25}L${spacing-1} ${spacing*.75}M${spacing*.18} ${spacing}L${spacing*.82} 0`} stroke={pal.bright} strokeWidth={.7+detail*.7}/>
+      : effectiveModule==='fragment'
+        ? <path d={`M1 2L${spacing*.72} 1L${spacing-2} ${spacing*.55}L${spacing*.38} ${spacing-1}L2 ${spacing*.68}Z`} fill="none" stroke={pal.bright} strokeWidth=".8"/>
+        : effectiveModule==='contour'
+          ? <path d={`M1 ${spacing*.2}H${spacing*.72}V${spacing*.82}H${spacing*.22}Z`} fill="none" stroke={pal.bright} strokeWidth=".65"/>
+          : moduleFamily==='circle'
+            ? <><circle cx={spacing/2} cy={spacing/2} r={2.2+detail*1.8} fill="none" stroke={pal.bright} strokeWidth="1"/><circle cx={spacing/2} cy={spacing/2} r="1" fill={pal.dot}/></>
+    : forma==='Orgánico'
+      ? <path d={`M1 ${spacing*.65}Q${spacing*.34} ${spacing*.12} ${spacing*.68} ${spacing*.62}T${spacing*1.35} ${spacing*.6}`} fill="none" stroke={pal.bright} strokeWidth="1.1"/>
+      : forma==='Espiral'
+        ? <path d={`M${spacing*.22} ${spacing*.64}c0-${spacing*.44} ${spacing*.62}-${spacing*.5} ${spacing*.62}-.08c0 ${spacing*.36}-${spacing*.46} ${spacing*.4}-${spacing*.46}.08c0-${spacing*.22} ${spacing*.28}-${spacing*.25} ${spacing*.28}-.04`} fill="none" stroke={pal.bright} strokeWidth="1"/>
+        : <path d={`M1 ${spacing/2}H${spacing-1}M${spacing/2} 1V${spacing-1}`} fill="none" stroke={pal.bright} strokeWidth=".85"/>
+  const radialCount=Math.max(3,Math.round(densidad*.7))
+  const rowCount=Math.max(3,Math.min(8,3+Math.floor(densidad/2)))
+  const columnCount=densidad>=7?2:1
+  const regions=[]
+  for(let row=0;row<rowCount;row++) {
+    const y=bbox.y+bbox.height*row/rowCount, height=bbox.height/rowCount+.75
+    const axisPoint=axis.reduce((closest,point)=>Math.abs(point.y-(y+height/2))<Math.abs(closest.y-(y+height/2))?point:closest,axis[0]??centroid)
+    const split=Math.max(bbox.x+bbox.width*.30,Math.min(bbox.x+bbox.width*.70,axisPoint.x))
+    const columns=columnCount===1
+      ? [{x:bbox.x,width:bbox.width}]
+      : [{x:bbox.x,width:split-bbox.x},{x:split,width:bbox.x+bbox.width-split}]
+    columns.forEach((column,col)=>regions.push({x:column.x,y,width:column.width+.75,height,cx:column.x+column.width/2,cy:y+height/2,row,col,index:regions.length}))
+  }
+  const behaviorStrength=behavior==='mutación'?1.30:behavior==='ruptura'?1.18:behavior==='erosion'?1.10:.96
+  const structuralAmount=detail*(.32+densidad*.055)*behaviorStrength
+  const transformRegion=region=>{
+    const seed=((((signature>>>((region.index%4)*8))&255)/255)-.5)
+    const nx=(region.cx-centroid.x)/Math.max(1,bbox.width/2), ny=(region.cy-centroid.y)/Math.max(1,bbox.height/2)
+    let dx=0,dy=0,rotation=0,scaleX=1,scaleY=1
+    if(forma==='Retícula') {
+      dx=(region.col?1:-1)*structuralAmount*(columnCount===2?4:0)
+      dy=(region.row%2?1:-1)*structuralAmount*2.8
+      scaleX=1+structuralAmount*(region.row%2?.035:-.025)
+      scaleY=1+structuralAmount*(region.col?.025:-.018)
+    } else if(forma==='Radial') {
+      const length=Math.max(.001,Math.hypot(nx,ny)); dx=nx/length*structuralAmount*8;dy=ny/length*structuralAmount*8
+      rotation=seed*structuralAmount*7; scaleX=scaleY=1+structuralAmount*(.025+Math.abs(seed)*.035)
+    } else if(forma==='Orgánico') {
+      dx=Math.sin((region.row+1)*1.43+seed)*structuralAmount*9
+      dy=Math.cos((region.index+1)*1.17-seed)*structuralAmount*6
+      rotation=seed*structuralAmount*11;scaleX=1+seed*structuralAmount*.08;scaleY=1-seed*structuralAmount*.055
+    } else {
+      const twist=(region.cy-centroid.y)/Math.max(1,bbox.height/2)
+      rotation=twist*structuralAmount*10
+      dx=-ny*structuralAmount*10;dy=nx*structuralAmount*7
+      scaleX=1+Math.abs(twist)*structuralAmount*.04;scaleY=1-structuralAmount*.025
+    }
+    let proximity=0
+    if(mouse){const vx=region.cx-mouse.x,vy=region.cy-mouse.y,distance=Math.max(1,Math.hypot(vx,vy));proximity=Math.max(0,1-distance/155);const direction=behavior==='inversion'?-1:1;const tangent=behavior==='mutación'?proximity*(region.index%2?1:-1)*10:0;dx+=direction*vx/distance*proximity*(7+detail*10)-vy/distance*tangent;dy+=direction*vy/distance*proximity*(7+detail*10)+vx/distance*tangent;rotation+=(vx>=0?1:-1)*proximity*(2+detail*4)*(behavior==='ruptura'?1.5:1);const compression=behavior==='erosion'?-.028:behavior==='inversion'?-.018:.018;scaleX+=proximity*(compression+detail*.035);scaleY+=proximity*(compression*.7+detail*.028)}
+    if(behavior==='ruptura'){dx+=(region.index%2?1:-1)*detail*4;dy+=(region.row%2?1:-1)*detail*2}
+    if(behavior==='mutación'){rotation+=(region.index%3-1)*detail*4;scaleX+=((region.index%2)*2-1)*detail*.035}
+    return {dx,dy,rotation,scaleX,scaleY,proximity}
+  }
+  const echoCount=Math.min(3,Math.floor(densidad/4))
+  const deformId=`${idBase}-source-deform`
+  const renderSurface=(proximity=0)=> <g opacity={behavior==='erosion'?Math.max(.48,1-proximity*.34):1}>
+    <g mask={`url(#${subjectId})`}>
+      <rect x="0" y="0" width={W} height={H} fill={material==='metal'?`url(#${idBase}-material-metal)`:material==='paper'?`url(#${idBase}-material-paper)`:pal.surface} fillOpacity={materialProfile.base}/>
+      <rect x={bbox.x} y={bbox.y} width={bbox.width} height={bbox.height} fill={pal.dim} fillOpacity={material==='wireframe'?.025:material==='ink'?.09:material==='translucent'?.12:Math.max(.08,.56-detail*.16)}/>
+      <rect x={bbox.x} y={bbox.y} width={bbox.width} height={bbox.height} fill={`url(#${patternId})`} opacity={materialProfile.pattern*(.55+detail*.75)*(1+proximity*.35)}/>
+      {forma==='Radial' && Array.from({length:radialCount},(_,i)=><ellipse key={i} cx={centroid.x} cy={centroid.y} rx={(i+1)*bbox.width/(radialCount*2)} ry={(i+1)*bbox.height/(radialCount*2)} fill="none" stroke={pal.dot} strokeWidth={i%2?1:.55} strokeOpacity={.28+detail*.28}/>) }
+      {forma==='Retícula' && <g stroke={pal.mid} strokeOpacity={.22+detail*.20} strokeWidth=".7">
+        {Array.from({length:Math.max(4,densidad)},(_,i)=><line key={`v-${i}`} x1={bbox.x+(i+1)*bbox.width/(densidad+1)} y1={bbox.y} x2={bbox.x+(i+1)*bbox.width/(densidad+1)} y2={bbox.y+bbox.height}/>) }
+        {zones.map((y,i)=><line key={`z-${i}`} x1={bbox.x} y1={y} x2={bbox.x+bbox.width} y2={y} stroke={pal.bright} strokeWidth={i===1?1.4:.8}/>) }
+      </g>}
+      {forma==='Orgánico' && axis.map((point,i)=>i<axis.length-1?<path key={i} d={`M${bbox.x} ${point.y} Q${point.x} ${point.y+(i%2?spacing:-spacing)} ${bbox.x+bbox.width} ${point.y}`} fill="none" stroke={pal.dot} strokeOpacity={.18+detail*.32} strokeWidth="1"/>:null)}
+      {forma==='Espiral' && zones.map((y,i)=><path key={i} d={`M${centroid.x} ${y}c${bbox.width*.18} ${-bbox.height*.08} ${bbox.width*.24} ${bbox.height*.10} ${bbox.width*.05} ${bbox.height*.13}c${-bbox.width*.17} ${bbox.height*.03} ${-bbox.width*.20} ${-bbox.height*.10} ${-bbox.width*.04} ${-bbox.height*.09}`} fill="none" stroke={pal.bright} strokeOpacity={.30+detail*.34} strokeWidth={1+i*.35}/>) }
+      {connectionStyle!=='none' && axisPath && <path d={axisPath} fill="none" stroke={pal.bright} strokeWidth={connectionStyle==='curved'?1.5:.85} strokeOpacity={.30+detail*.30}/>}
+    </g>
+    {materialProfile.grain>0&&(
+      <rect x="0" y="0" width={W} height={H} fill={`url(#${idBase}-grain-pattern)`} fillOpacity={materialProfile.grain*(.6+detail*.5)} mask={`url(#${subjectId})`}/>
+    )}
+    <rect x="0" y="0" width={W} height={H} fill={pal.dot} fillOpacity={materialProfile.detail*(.65+detail*.35)} mask={`url(#${detailId})`}/>
+    {Array.from({length:echoCount},(_,i)=><rect key={`echo-${i}`} x="0" y="0" width={W} height={H} fill={pal.dot} fillOpacity={detail*(.12-i*.025)} mask={`url(#${edgeId})`} transform={`translate(${(i+1)*(signature%2?1:-1)*2.2} ${(i+1)*(signature%3-1)*1.4})`}/>) }
+    <rect x="0" y="0" width={W} height={H} fill={pal.bright} fillOpacity={materialProfile.edge*(.72+detail*.28)} mask={`url(#${edgeId})`}/>
+  </g>
+  return <g>
+    <defs>
+      <mask id={subjectId} maskUnits="userSpaceOnUse"><image href={analysis.subjectUrl} x="0" y="0" width={W} height={H}/></mask>
+      <mask id={edgeId} maskUnits="userSpaceOnUse"><image href={analysis.edgeUrl} x="0" y="0" width={W} height={H}/></mask>
+      <mask id={detailId} maskUnits="userSpaceOnUse"><image href={analysis.detailUrl} x="0" y="0" width={W} height={H}/></mask>
+      <pattern id={patternId} width={spacing} height={spacing*(1+(signature%5)/20)} patternUnits="userSpaceOnUse" patternTransform={`rotate(${angle} ${centroid.x} ${centroid.y})`}>{motif}</pattern>
+      <linearGradient id={`${idBase}-material-metal`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={pal.dim}/><stop offset=".42" stopColor={pal.bright}/><stop offset=".55" stopColor={pal.mid}/><stop offset="1" stopColor={pal.surface}/></linearGradient>
+      <linearGradient id={`${idBase}-material-paper`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={pal.bright} stopOpacity=".68"/><stop offset="1" stopColor={pal.dim} stopOpacity=".92"/></linearGradient>
+      <pattern id={`${idBase}-grain-pattern`} width={Math.max(4,spacing*.55)} height={Math.max(4,spacing*.62)} patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r={.55+detail*.5} fill={pal.bright}/><circle cx={Math.max(3,spacing*.34)} cy={Math.max(3,spacing*.40)} r=".4" fill={pal.dot}/></pattern>
+      <filter id={deformId} x="-12%" y="-12%" width="124%" height="124%">
+        <feTurbulence type="fractalNoise" baseFrequency={forma==='Orgánico'?'.010 .018':forma==='Espiral'?'.008 .014':'.006 .011'} numOctaves="2" seed={signature%997}/>
+        <feDisplacementMap in="SourceGraphic" scale={detail*(forma==='Orgánico'?12:forma==='Espiral'?10:forma==='Radial'?7:4)} xChannelSelector="R" yChannelSelector="B"/>
+      </filter>
+      {regions.map(region=><clipPath key={`clip-${region.index}`} id={`${idBase}-region-${region.index}`} clipPathUnits="userSpaceOnUse"><rect x={region.x-.5} y={region.y-.5} width={region.width+1} height={region.height+1}/></clipPath>)}
+    </defs>
+    <g style={{transform:`translate(${mx*2}px,${my*1.5}px)`,transformOrigin:`${centroid.x}px ${centroid.y}px`,transition:mouse?T_ACTIVE:T_RELEASE}}>
+      {regions.map(region=>{const transform=transformRegion(region);return <g key={region.index} data-source-region={region.index} style={{transform:`translate(${transform.dx}px,${transform.dy}px) rotate(${transform.rotation}deg) scale(${transform.scaleX},${transform.scaleY})`,transformOrigin:`${region.cx}px ${region.cy}px`,transition:mouse?'transform 110ms cubic-bezier(.2,.7,.2,1)':T_RELEASE}}><g clipPath={`url(#${idBase}-region-${region.index})`} filter={`url(#${deformId})`}>{renderSurface(transform.proximity)}</g></g>})}
+    </g>
+  </g>
+}
+
 function MReticula({cx, cy, size, color, bright, dim, rotation, zone, mouse}) {
   const rep = repulse(cx, cy, mouse)
   const rot = rotation + rep.str*7*(rep.dx >= 0 ? 1 : -1)
@@ -253,20 +641,28 @@ function RadialSystem({pal, densidad, variacion, mouse, grammar=DEFAULT_GRAMMAR}
 function OrganicSystem({points, pal, variacion, mouse, connectionStyle='linear'}) {
   const connections = useMemo(() => {
     const conns = []
-    for (let i=0; i<points.length; i++) {
-      const p = points[i], threshold = p.size*3.2
-      for (let j=i+1; j<points.length; j++) {
-        const q = points[j], d = Math.sqrt((q.cx-p.cx)**2+(q.cy-p.cy)**2)
-        if (d < threshold+q.size*1.6) conns.push({i, j, avgDist:(p.dist+q.dist)/2})
-      }
-    }
+    const sequences = new Map()
+    points.forEach((p, i) => {
+      const key = `${p.levelIndex ?? 0}-${p.zone ?? 2}`
+      if (!sequences.has(key)) sequences.set(key, [])
+      sequences.get(key).push({p, i})
+    })
+    sequences.forEach((sequence, key) => {
+      sequence.sort((a, b) => (a.p.sequenceIndex ?? a.p.angle ?? 0) - (b.p.sequenceIndex ?? b.p.angle ?? 0))
+      sequence.forEach((current, order) => {
+        const next = sequence[order + 1]
+        if (!next || (order + Number(key.split('-')[0])) % 7 === 5) return
+        const d = Math.hypot(next.p.cx-current.p.cx, next.p.cy-current.p.cy)
+        if (d < 82) conns.push({i:current.i, j:next.i, avgDist:(current.p.dist+next.p.dist)/2})
+      })
+    })
     return conns
   }, [points])
   return <g>
     {connectionStyle !== 'none' && connections.map(({i, j, avgDist}) => {
       const p = points[i], q = points[j], rp = repulse(p.cx,p.cy,mouse), rq = repulse(q.cx,q.cy,mouse)
       const x1=p.cx+rp.dx, y1=p.cy+rp.dy, x2=q.cx+rq.dx, y2=q.cy+rq.dy
-      const opacity = Math.max(0.06, 0.38-avgDist*.48), props = {stroke:pal.mid, strokeWidth:'0.4', strokeOpacity:opacity}
+      const opacity = Math.max(0.08, 0.34-avgDist*.34), props = {stroke:pal.mid, strokeWidth:'0.55', strokeOpacity:opacity}
       if (connectionStyle === 'curved') { const mx=(x1+x2)/2+(y2-y1)*.28, my=(y1+y2)/2-(x2-x1)*.28; return <path key={`cn-${i}-${j}`} fill="none" d={`M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}`} {...props}/> }
       return <line key={`cn-${i}-${j}`} x1={x1} y1={y1} x2={x2} y2={y2} {...props}/>
     })}
@@ -474,6 +870,8 @@ function buildSdfIsoCurvePoints(densidad, variacion, grammar=DEFAULT_GRAMMAR) {
         fieldSource: 'sdf-isocurve',
         outputBehavior: behavior,
         curvature: curv,
+        levelIndex: li,
+        sequenceIndex: pi,
       })
       last = p
     }
@@ -719,7 +1117,14 @@ function RenderForma({forma, points, pal, variacion, densidad, mouse, connection
   if (forma === 'Orgánico') return <OrganicSystem points={points} pal={pal} variacion={variacion} mouse={mouse} connectionStyle={connectionStyle}/>
   if (forma === 'Espiral') return <EspiralSystem points={points} pal={pal} mouse={mouse} connectionStyle={connectionStyle}/>
   const Modulo = (forma === 'Radial' || moduleFamily === 'circle') ? MCircle : MReticula
-  return <>{points.map(p => <Modulo key={p.index} cx={p.cx} cy={p.cy} size={p.size} color={pal.dot} bright={pal.bright} dim={pal.dim} rotation={p.rotation??0} zone={p.zone??2} mouse={mouse}/>)}</>
+  const mx = mouse ? (mouse.x-CX)/CX : 0, my = mouse ? (mouse.y-CY)/CY : 0
+  return <>{[2,1,0].map(zone => {
+    const depth = 3-zone
+    const scale = 1 + (mouse ? Math.hypot(mx,my)*depth*.018 : 0)
+    return <g key={zone} style={{transform:`translate(${mx*depth*4}px,${my*depth*3}px) rotate(${mx*depth*1.3}deg) scale(${scale})`,transformOrigin:`${CX}px ${CY}px`,transition:mouse?T_ACTIVE:T_RELEASE}}>
+      {points.filter(p => (p.zone??2)===zone).map(p => <Modulo key={p.index} cx={p.cx} cy={p.cy} size={p.size} color={pal.dot} bright={pal.bright} dim={pal.dim} rotation={p.rotation??0} zone={p.zone??2} mouse={mouse}/>)}
+    </g>
+  })}</>
 }
 
 // ─── SDF Debug Overlay ────────────────────────────────────────────────────────
@@ -763,8 +1168,8 @@ function SdfDebugLayer({points, grammar, pal}) {
   </g>
 }
 
-function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyle='linear', moduleFamily='rect', grammar=DEFAULT_GRAMMAR}) {
-  const pal = PALETAS[paleta]
+function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyle='linear', moduleFamily='rect', grammar=DEFAULT_GRAMMAR, sourceImage=null, material='mate', environment='auto'}) {
+  const pal = materialEnvironment(PALETAS[paleta],environment)
   const isJc013Palmar = grammar?.sourceEntryId === 'jc_013' && forma === 'Espiral'
   const [prevForma, setPrevForma] = useState(null)
   const prevFormaRef = useRef(forma)
@@ -810,23 +1215,39 @@ function GridPreview({forma, densidad, variacion, paleta, svgRef, connectionStyl
   const activePoints = useMemo(() => buildPoints(forma, densidad, variacion, grammar), [forma, densidad, variacion, grammar])
   const prevPoints = useMemo(() => prevForma ? buildPoints(prevForma, densidad, variacion, grammar) : [], [prevForma, densidad, variacion, grammar])
   const morphOrigin = `${CX}px ${CY}px`
+  const depthGradientId = `af-depth-${paleta}`
+  const figureIdBase = `af-figure-${paleta}-${grammar?.sourceEntryId ?? 'active'}`.replace(/[^a-z0-9_-]/gi, '-')
   return (
     <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} style={{width:'100%',height:'100%',cursor:'crosshair',display:'block',background:pal.bg}}
       onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave}>
       <defs>
+        <linearGradient id="environment-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={pal.bg}/><stop offset=".55" stopColor={pal.surface}/><stop offset="1" stopColor={pal.bg}/></linearGradient>
         <radialGradient id="vig" cx="50%" cy="50%" r="62%">
           <stop offset="25%" stopColor={pal.bg} stopOpacity="0"/>
           <stop offset="100%" stopColor={pal.bg} stopOpacity="0.74"/>
         </radialGradient>
+        <radialGradient id={depthGradientId} cx="50%" cy="46%" r="58%">
+          <stop offset="0%" stopColor={pal.echo} stopOpacity=".34"/>
+          <stop offset="48%" stopColor={pal.dim} stopOpacity=".18"/>
+          <stop offset="100%" stopColor={pal.bg} stopOpacity="0"/>
+        </radialGradient>
       </defs>
+      <rect width={W} height={H} fill={environment==='gradient'?'url(#environment-gradient)':pal.bg}/>
       <BackgroundLayer pal={pal}/>
-      {debugSdf && <SdfDebugLayer points={activePoints} grammar={grammar} pal={pal}/>}
-      <g style={{animation:'breathe 14s ease-in-out infinite', transformOrigin:morphOrigin}}>
-        {prevForma && !isJc013Palmar && <g key={`ep-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={prevPoints} pal={pal} mouse={null}/></g>}
-        {!isJc013Palmar && <g key={`ea-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><EchoLayer points={activePoints} pal={pal} mouse={mousePos}/></g>}
-        {prevForma && !isJc013Palmar && <g key={`mp-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={prevForma} points={prevPoints} pal={pal} variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>}
-        <g key={`ma-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={forma} points={activePoints} pal={pal} variacion={variacion} densidad={densidad} mouse={mousePos} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>
-      </g>
+      {sourceImage
+        ? <SourceDrivenPieceLayer sourceImage={sourceImage} pal={pal} densidad={densidad} variacion={variacion} forma={forma} moduleFamily={moduleFamily} connectionStyle={connectionStyle} mouse={mousePos} idBase={figureIdBase} material={material} behavior={grammar?.exception??'none'}/>
+        : <>
+            <CompositionDepthLayer pal={pal} grammar={grammar} mouse={mousePos} gradientId={depthGradientId}/>
+            {debugSdf && (
+              <SdfDebugLayer points={activePoints} grammar={grammar} pal={pal}/>
+            )}
+            <g style={{animation:'breathe 14s ease-in-out infinite', transformOrigin:morphOrigin}}>
+              {prevForma && !isJc013Palmar && <g key={`ep-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><SourceContourLayer points={prevPoints} pal={pal} mouse={null}/></g>}
+              {!isJc013Palmar && <g key={`ea-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><SourceContourLayer points={activePoints} pal={pal} mouse={mousePos}/></g>}
+              {prevForma && !isJc013Palmar && <g key={`mp-${prevForma}`} style={{animation:'morphOut 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={prevForma} points={prevPoints} pal={pal} variacion={variacion} densidad={densidad} mouse={null} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>}
+              <g key={`ma-${forma}`} style={{animation:'morphIn 860ms ease forwards', transformOrigin:morphOrigin}}><RenderForma forma={forma} points={activePoints} pal={pal} variacion={variacion} densidad={densidad} mouse={mousePos} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}/></g>
+            </g>
+          </>}
       <rect width={W} height={H} fill="url(#vig)"/>
     </svg>
   )
@@ -901,7 +1322,7 @@ const Wb = {
   formaTileIcon: (active, dotColor) => ({width:'30px',height:'30px',color: active ? dotColor : 'var(--text-dim)',transition:'color 140ms'}),
   formaTileLabel: (active) => ({fontSize:'8px',letterSpacing:'0.1em',textTransform:'uppercase',color: active ? 'var(--text)' : 'var(--text-dim)',fontFamily:"'Space Mono',monospace"}),
 
-  paletteRow: {display:'flex',gap:'5px'},
+  paletteRow: {display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'5px'},
   paletteSwatch: (active, colors) => ({
     flex:1,height:'36px',borderRadius:'2px',cursor:'pointer',
     background:`linear-gradient(135deg, ${colors[0]} 0%, ${colors[1]} 50%, ${colors[2]} 100%)`,
@@ -912,6 +1333,9 @@ const Wb = {
   paletteLabel: {position:'absolute',bottom:3,left:0,right:0,textAlign:'center',fontSize:'6px',letterSpacing:'0.14em',textTransform:'uppercase',color:'rgba(255,255,255,0.72)',fontFamily:"'Space Mono',monospace"},
 
   sliderWrap: {display:'flex',flexDirection:'column',gap:'6px'},
+  compactPair: {display:'grid',gridTemplateColumns:'1fr 1fr',gap:'6px'},
+  selectLabel: {display:'flex',flexDirection:'column',gap:'5px',fontSize:'7px',letterSpacing:'.12em',textTransform:'uppercase',color:'var(--text-dim)',fontFamily:"'Space Mono',monospace"},
+  compactSelect: {width:'100%',minWidth:0,padding:'7px 6px',border:'1px solid var(--border)',borderRadius:'2px',background:'var(--surface-raised)',color:'var(--text)',fontSize:'8px',fontFamily:"'Space Mono',monospace",textTransform:'uppercase'},
   sliderHead: {display:'flex',justifyContent:'space-between',alignItems:'baseline'},
   sliderLabel: {fontSize:'10px',letterSpacing:'0.06em',color:'var(--text-mid)',fontFamily:"'Space Mono',monospace"},
   sliderValue: {fontSize:'10px',color:'var(--text)',fontVariantNumeric:'tabular-nums',fontFamily:"'Space Mono',monospace"},
@@ -1038,12 +1462,20 @@ function HomeView({ onEnter, onLibrary }) {
   }
   const mono = "'Space Mono', monospace"
   const syne = "'Syne', sans-serif"
+  const homeSvgRef = useRef(null)
+  const [homeStage, setHomeStage] = useState(0)
+  const homeStages = [
+    { label: 'Pieza fuente', forma: 'Retícula', densidad: 4, variacion: 10, note: 'La pieza patrimonial es el origen del sistema.' },
+    { label: 'Lenguaje visual', forma: 'Radial', densidad: 7, variacion: 34, note: 'Sus relaciones se traducen en ritmo, módulo y densidad.' },
+    { label: 'Transformación activa', forma: 'Orgánico', densidad: 10, variacion: 68, note: 'Los parámetros convierten esa lectura en una forma manipulable.' },
+  ]
+  const homeActiveStage = homeStages[homeStage]
 
   return (
-    <div style={{minHeight:'100vh', background:T.bg, fontFamily:mono, display:'flex', flexDirection:'column'}}>
+    <div className="af-home" style={{minHeight:'100vh', background:T.bg, fontFamily:mono, display:'flex', flexDirection:'column'}}>
 
       {/* ── Navbar ─────────────────────────────────────────────────────────── */}
-      <nav style={{
+      <nav className="af-home-nav" style={{
         height:60, display:'flex', alignItems:'center', justifyContent:'space-between',
         padding:'0 48px', borderBottom:`1px solid ${T.border}`, background:T.surface,
         position:'sticky', top:0, zIndex:10, flexShrink:0,
@@ -1096,10 +1528,10 @@ function HomeView({ onEnter, onLibrary }) {
       </nav>
 
       {/* ── Hero ───────────────────────────────────────────────────────────── */}
-      <div style={{flex:1, display:'grid', gridTemplateColumns:'1fr 1fr', minHeight:'calc(100vh - 60px - 48px)'}}>
+      <div className="af-home-main" style={{flex:1, display:'grid', gridTemplateColumns:'1fr 1fr', minHeight:'calc(100vh - 60px - 48px)'}}>
 
         {/* Left — text */}
-        <div style={{
+        <div className="af-home-copy" style={{
           padding:'72px 64px 0 72px', display:'flex', flexDirection:'column', justifyContent:'center',
         }}>
           <div>
@@ -1107,7 +1539,7 @@ function HomeView({ onEnter, onLibrary }) {
               Laboratorio Generativo
             </p>
             <div style={{width:28, height:1, background:T.accent, marginBottom:36}}/>
-            <h1 style={{
+            <h1 className="af-home-title" style={{
               fontFamily:syne, fontWeight:800, lineHeight:0.9, textTransform:'uppercase',
               letterSpacing:'-0.02em', marginBottom:28,
               fontSize:'clamp(56px,7.5vw,112px)',
@@ -1136,7 +1568,7 @@ function HomeView({ onEnter, onLibrary }) {
                   <path d="M1 4.5h11M7.5 1l4 3.5-4 3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </button>
-              <button style={{
+              <button onClick={onLibrary} style={{
                 display:'inline-flex', alignItems:'center', gap:10,
                 fontFamily:mono, fontSize:10, letterSpacing:'0.14em', textTransform:'uppercase',
                 color:T.text, background:'none', border:'none', cursor:'pointer', padding:0,
@@ -1171,9 +1603,13 @@ function HomeView({ onEnter, onLibrary }) {
         </div>
 
         {/* Right — ceramic image */}
-        <div style={{position:'relative', display:'flex', alignItems:'center', justifyContent:'center'}}>
+        <div className={`af-home-visual af-home-stage-${homeStage}`} style={{position:'relative', display:'flex', alignItems:'center', justifyContent:'center'}} aria-label="Demostración interactiva de transformación">
+          <div className="af-home-pattern" aria-hidden="true">
+            <GridPreview forma={homeActiveStage.forma} densidad={homeActiveStage.densidad} variacion={homeActiveStage.variacion} paleta="tierra" svgRef={homeSvgRef} grammar={DEFAULT_GRAMMAR} />
+          </div>
+          <div className="af-home-readout"><span>JC-001 / {homeActiveStage.label}</span><span>INTERACTIVO · MUEVE EL CURSOR</span></div>
           {/* Quote card */}
-          <div style={{
+          <div className="af-home-quote" style={{
             position:'absolute', top:32, right:40, zIndex:2,
             background:T.surface, border:`1px solid ${T.border}`, borderRadius:2,
             padding:'14px 16px', width:160,
@@ -1192,6 +1628,7 @@ function HomeView({ onEnter, onLibrary }) {
           </div>
 
           <img
+            className="af-home-object"
             src="/corpus/images/jc_001.png"
             alt="Cerámica Jama-Coaque"
             style={{
@@ -1201,11 +1638,22 @@ function HomeView({ onEnter, onLibrary }) {
             }}
             onError={e=>{e.currentTarget.style.display='none'}}
           />
+          <div className="af-home-stage-panel" aria-live="polite">
+            <span>{String(homeStage + 1).padStart(2, '0')} / 03</span>
+            <strong>{homeActiveStage.label}</strong>
+            <p>{homeActiveStage.note}</p>
+          </div>
+          <div className="af-home-transform">
+            <div className="af-home-stage-tabs" aria-label="Etapas de transformación">
+              {homeStages.map((stage, index) => <button key={stage.label} className={index === homeStage ? 'is-active' : ''} onClick={() => setHomeStage(index)}>{String(index + 1).padStart(2, '0')} · {stage.label}</button>)}
+            </div>
+            <button className="af-home-transform-action" onClick={() => homeStage < 2 ? setHomeStage(homeStage + 1) : onEnter()}>{homeStage < 2 ? 'Activar transformación →' : 'Entrar al laboratorio →'}</button>
+          </div>
         </div>
       </div>
 
       {/* ── Footer ─────────────────────────────────────────────────────────── */}
-      <footer style={{
+      <footer className="af-home-footer" style={{
         height:48, display:'flex', alignItems:'center', justifyContent:'space-between',
         padding:'0 48px', borderTop:`1px solid ${T.border}`,
         fontSize:9, letterSpacing:'0.12em', color:T.dim, flexShrink:0,
@@ -1249,7 +1697,7 @@ export default function App() {
     setVolumeGrammar(translation.grammar)
   }, [])
 
-  if (view === 'archive') return <Suspense fallback={<p role="status">Cargando biblioteca…</p>}><ArchiveApp /></Suspense>
+  if (view === 'archive') return <Suspense fallback={<p role="status">Cargando biblioteca…</p>}><ArchiveApp onExperiment={entry => { selectEntryForVolume(entry); navigateSite('lab') }} /></Suspense>
   if (view === 'home') return <HomeView onEnter={() => navigateSite('lab')} onLibrary={() => navigateSite('archive')} />
   if (view === 'volume') return (
     <Suspense fallback={<div style={{height:'100vh',display:'grid',placeItems:'center',background:'#0b0806',color:'#ead6bc',fontFamily:"'Space Mono',monospace",letterSpacing:'0.14em',textTransform:'uppercase',fontSize:11}}>Cargando volumen</div>}>
@@ -1284,6 +1732,8 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
   const [densidad, setDensidad] = useState(() => initialTranslation?.densidad ?? 5)
   const [variacion, setVariacion] = useState(() => initialTranslation?.variacion ?? 30)
   const [paleta, setPaleta] = useState(() => initialTranslation?.paleta ?? 'tierra')
+  const [material, setMaterial] = useState('mate')
+  const [environment, setEnvironment] = useState('auto')
   const [connectionStyle, setConnectionStyle] = useState(() => initialTranslation?.connectionStyle ?? 'linear')
   const [moduleFamily, setModuleFamily] = useState(() => initialTranslation?.moduleFamily ?? 'rect')
   const [grammar, setGrammar] = useState(() => initialTranslation?.grammar ?? DEFAULT_GRAMMAR)
@@ -1310,10 +1760,12 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
 
   const savePreset = () => {
     const name = `${forma.slice(0,3)} · ${PALETAS[paleta].label}`
-    persistPresets([...presets, {id:Date.now(), name, forma, densidad, variacion, paleta, connectionStyle, moduleFamily, grammar}])
+    persistPresets([...presets, {id:Date.now(), name, forma, densidad, variacion, paleta, material, environment, connectionStyle, moduleFamily, grammar}])
   }
   const loadPreset = p => {
     setForma(p.forma); setDensidad(p.densidad); setVariacion(p.variacion); setPaleta(p.paleta)
+    if (p.material) setMaterial(p.material)
+    if (p.environment) setEnvironment(p.environment)
     if (p.connectionStyle) setConnectionStyle(p.connectionStyle)
     if (p.moduleFamily) setModuleFamily(p.moduleFamily)
     const nextGrammar = p.grammar ? {...DEFAULT_GRAMMAR, ...p.grammar} : DEFAULT_GRAMMAR
@@ -1368,7 +1820,7 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
   ]
 
   return (
-    <div style={Wb.shell}>
+    <div className="af-lab-shell" style={Wb.shell}>
 
       {/* ── Topbar ── */}
       <header style={Wb.topbar}>
@@ -1441,7 +1893,8 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
         </nav>
 
         {/* ── Canvas area ── */}
-        <div style={Wb.canvasArea}>
+        <div className="af-lab-canvas" style={Wb.canvasArea}>
+          <div className="af-process-readout"><b>{activeEntry ? activeEntry.id : 'ORIGEN'}</b><i/>LECTURA FORMAL<i/>GRAMÁTICA<i/>PATRÓN</div>
           {activeEntry && (
             <div style={Wb.corpusBadge}>
               <img
@@ -1455,16 +1908,18 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
               </div>
             </div>
           )}
-          <div style={Wb.canvasFrame}>
+          <div className="af-lab-frame" style={Wb.canvasFrame}>
             <GridPreview
               forma={forma} densidad={densidad} variacion={variacion} paleta={paleta}
               svgRef={svgRef} connectionStyle={connectionStyle} moduleFamily={moduleFamily} grammar={grammar}
+              sourceImage={activeEntry ? corpusImgSrc(activeEntry) : null}
+              material={material} environment={environment}
             />
           </div>
         </div>
 
         {/* ── Right panel ── */}
-        <aside style={Wb.panel}>
+        <aside className="af-lab-panel" style={Wb.panel}>
           <div style={Wb.panelInner}>
 
             {/* 01 Forma */}
@@ -1486,10 +1941,33 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
 
             <div style={Wb.divider}/>
 
-            {/* 02 Paleta */}
+            {/* 02 Material */}
             <div>
               <div style={Wb.sectionHead}>
                 <span style={Wb.sectionNum}>02</span>
+                <span style={Wb.sectionTitle}>Material</span>
+                <div style={Wb.sectionLine}/>
+              </div>
+              <div style={Wb.compactPair}>
+                <label style={Wb.selectLabel}>Tratamiento
+                  <select aria-label="Material" value={material} onChange={e=>setMaterial(e.target.value)} style={Wb.compactSelect}>
+                    {MATERIALS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+                <label style={Wb.selectLabel}>Entorno
+                  <select aria-label="Entorno" value={environment} onChange={e=>setEnvironment(e.target.value)} style={Wb.compactSelect}>
+                    {ENVIRONMENTS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div style={Wb.divider}/>
+
+            {/* 03 Paleta */}
+            <div>
+              <div style={Wb.sectionHead}>
+                <span style={Wb.sectionNum}>03</span>
                 <span style={Wb.sectionTitle}>Paleta</span>
                 <div style={Wb.sectionLine}/>
               </div>
@@ -1504,10 +1982,10 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
 
             <div style={Wb.divider}/>
 
-            {/* 03 Parámetros */}
+            {/* 04 Parámetros */}
             <div>
               <div style={Wb.sectionHead}>
-                <span style={Wb.sectionNum}>03</span>
+                <span style={Wb.sectionNum}>04</span>
                 <span style={Wb.sectionTitle}>Parámetros</span>
                 <div style={Wb.sectionLine}/>
               </div>
@@ -1519,39 +1997,11 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
 
             <div style={Wb.divider}/>
 
-            {/* 04 Conexiones */}
-            <div>
-              <div style={Wb.sectionHead}>
-                <span style={Wb.sectionNum}>04</span>
-                <span style={Wb.sectionTitle}>Conexiones</span>
-                <div style={Wb.sectionLine}/>
-              </div>
-              <Segmented
-                value={connectionStyle} onChange={setConnectionStyle}
-                options={[{label:'Lineal',value:'linear'},{label:'Curva',value:'curved'},{label:'Ninguna',value:'none'}]}
-              />
-            </div>
-
-            {/* 05 Módulo */}
+            {/* 05 Comportamiento */}
             <div>
               <div style={Wb.sectionHead}>
                 <span style={Wb.sectionNum}>05</span>
-                <span style={Wb.sectionTitle}>Módulo</span>
-                <div style={Wb.sectionLine}/>
-              </div>
-              <Segmented
-                value={moduleFamily} onChange={setModuleFamily}
-                options={[{label:'Rectángulo',value:'rect'},{label:'Círculo',value:'circle'}]}
-              />
-            </div>
-
-            <div style={Wb.divider}/>
-
-            {/* 06 Excepción */}
-            <div>
-              <div style={Wb.sectionHead}>
-                <span style={Wb.sectionNum}>06</span>
-                <span style={Wb.sectionTitle}>Excepción</span>
+                <span style={Wb.sectionTitle}>Comportamiento</span>
                 <div style={Wb.sectionLine}/>
               </div>
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'4px'}}>
@@ -1576,7 +2026,7 @@ function LabView({ onBack, onLibrary, onVolume, onGrammarChange, activeEntry, on
       </div>
 
       {/* ── Bottom strip ── */}
-      <div style={Wb.strip}>
+      <div className="af-lab-strip" style={Wb.strip}>
 
         {/* Card: Referencia del corpus */}
         <div style={Wb.stripCard('248px')}>
